@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(powershell -Command:*)",
+      "Bash(powershell:*)",
+      "Bash(netstat:*)",
+      "Bash(systeminfo:*)",
+      "Bash(code:*)"
+    ]
+  }
+}
