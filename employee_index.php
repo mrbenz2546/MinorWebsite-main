@@ -256,10 +256,55 @@ if ($emp_id && $active > 0) {
             <i class="fas fa-history text-success"></i>
             <span>ประวัติงาน</span>
         </a>
-        <a href="employee/employee_edit_profile.php" class="quick-link">
+        <a href="#" class="quick-link" data-bs-toggle="modal" data-bs-target="#profileModal">
             <i class="fas fa-user-edit text-warning"></i>
             <span>โปรไฟล์</span>
         </a>
+    </div>
+</div>
+
+<!-- Profile Edit Modal -->
+<div class="modal fade" id="profileModal" tabindex="-1" aria-labelledby="profileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:16px;">
+            <div class="modal-header" style="background:linear-gradient(135deg,#1e3a5f,#2c5f8a); color:#fff; border-radius:16px 16px 0 0;">
+                <h5 class="modal-title" id="profileModalLabel"><i class="fas fa-user-edit"></i> แก้ไขโปรไฟล์</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="employee/save_profile.php" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <?php if ($profileImg): ?>
+                    <div class="text-center mb-3">
+                        <img src="uploads/<?= htmlspecialchars($profileImg) ?>" class="rounded-circle" width="100" height="100" style="object-fit:cover; border:3px solid #2c5f8a;">
+                    </div>
+                    <?php endif; ?>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">รหัสพนักงาน</label>
+                        <input type="text" class="form-control" value="<?= htmlspecialchars($emp_id) ?>" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">ชื่อ-นามสกุล</label>
+                        <input type="text" name="full_name" class="form-control" value="<?= htmlspecialchars($empInfo['full_name'] ?? '') ?>" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Line ID</label>
+                        <input type="text" name="line_id" class="form-control" value="<?= htmlspecialchars($empInfo['line_id'] ?? '') ?>">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">เบอร์โทร</label>
+                        <input type="text" name="phone_number" class="form-control" value="<?= htmlspecialchars($empInfo['phone_number'] ?? '') ?>">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">เปลี่ยนรูปโปรไฟล์</label>
+                        <input type="file" name="profile_img" class="form-control" accept="image/*">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> บันทึก</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 

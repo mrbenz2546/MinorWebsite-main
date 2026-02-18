@@ -63,19 +63,6 @@ $notifications = $conn->query("
     LIMIT 8
 ");
 
-// ========== แผนที่ ==========
-$mapData = [];
-$qMap = $conn->query("
-    SELECT w.id AS work_id, w.emp_id, ei.full_name, w.place_name, m.lat, m.lng
-    FROM work w
-    JOIN employee_info ei ON w.emp_id = ei.emp_id
-    LEFT JOIN map m ON w.map_id = m.id
-    WHERE w.status='active'
-");
-while ($row = $qMap->fetch_assoc()) {
-    $mapData[] = $row;
-}
-
 // ========== สถานะพนักงาน ==========
 $empWorking = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE activity_status = 'ทำงาน'")->fetch_assoc()['total'];
 $empOT      = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE activity_status = 'OT'")->fetch_assoc()['total'];
@@ -89,9 +76,7 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
     <title>Dashboard | IT Support</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
     <link rel="stylesheet" href="../assets/css/style.css">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         body { background: #f4f6f9; }
@@ -295,7 +280,6 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
             transition: width 0.6s ease;
         }
 
-        #map { border-radius: 0 0 10px 10px; }
     </style>
 </head>
 <body>
@@ -571,19 +555,6 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
     </div>
 </div>
 
-<!-- ===== Map ===== -->
-<div class="row g-3 mb-4">
-    <div class="col-12">
-        <div class="dash-card">
-            <div class="card-head">
-                <i class="fas fa-map-marked-alt text-info"></i> แผนที่งานที่กำลังดำเนินการ
-                <span class="badge bg-primary ms-2"><?= count($mapData) ?> จุด</span>
-            </div>
-            <div style="height:400px;" id="map"></div>
-        </div>
-    </div>
-</div>
-
 </main>
 
 <!-- ===== Scripts ===== -->
@@ -649,28 +620,6 @@ new Chart(empCtx, {
     }
 });
 
-// ===== Leaflet Map =====
-const workMarkers = <?= json_encode($mapData, JSON_UNESCAPED_UNICODE) ?>;
-const map = L.map('map').setView([13.7563, 100.5018], 11);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap'
-}).addTo(map);
-
-workMarkers.forEach(item => {
-    if (!item.lat || !item.lng) return;
-    L.marker([parseFloat(item.lat), parseFloat(item.lng)])
-        .addTo(map)
-        .bindPopup(`<b>${item.place_name}</b><br><i class="fas fa-user"></i> ${item.full_name}<br><small>${item.emp_id}</small>`);
-});
-
-// auto-fit bounds
-if (workMarkers.length > 0) {
-    const validMarkers = workMarkers.filter(m => m.lat && m.lng);
-    if (validMarkers.length > 0) {
-        const bounds = validMarkers.map(m => [parseFloat(m.lat), parseFloat(m.lng)]);
-        map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
-    }
-}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>

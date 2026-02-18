@@ -10,10 +10,11 @@ require_once __DIR__ . '/../connect.php';
 <head>
     <meta charset="UTF-8">
     <title>จัดตารางงาน</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         body {
             font-family: sans-serif;
-            padding: 20px;
             line-height: 1.6;
         }
 
@@ -53,7 +54,10 @@ require_once __DIR__ . '/../connect.php';
 
 <body>
 
-    <a href="calendar.php" class="btn-back">
+    <?php require_once __DIR__ . '/../layout/navbar.php'; ?>
+
+    <div class="container mt-4">
+    <a href="schedule_table.php" class="btn-back">
         < ยกเลิกและกลับไปหน้าปฏิทิน</a>
 
             <div class="form-box">
@@ -90,6 +94,7 @@ require_once __DIR__ . '/../connect.php';
                     
                 </form>
             </div>
+    </div>
 
 </body>
 

@@ -1,4 +1,24 @@
 // ========== Notification System ==========
+function getNotifIcon(type) {
+    const icons = {
+        'assigned':  '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e8f5e9;color:#2e7d32;flex-shrink:0;"><i class="fas fa-paper-plane"></i></span>',
+        'started':   '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e3f2fd;color:#1565c0;flex-shrink:0;"><i class="fas fa-play-circle"></i></span>',
+        'completed': '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e0f2f1;color:#00695c;flex-shrink:0;"><i class="fas fa-check-circle"></i></span>',
+        'ot':        '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff3e0;color:#e65100;flex-shrink:0;"><i class="fas fa-clock"></i></span>',
+    };
+    return icons[type] || '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#f5f5f5;color:#757575;flex-shrink:0;"><i class="fas fa-info-circle"></i></span>';
+}
+
+function timeAgo(dateStr) {
+    const now = new Date();
+    const d = new Date(dateStr.replace(' ', 'T'));
+    const diff = Math.floor((now - d) / 1000);
+    if (diff < 60) return 'เมื่อสักครู่';
+    if (diff < 3600) return Math.floor(diff / 60) + ' นาทีที่แล้ว';
+    if (diff < 86400) return Math.floor(diff / 3600) + ' ชม.ที่แล้ว';
+    return Math.floor(diff / 86400) + ' วันที่แล้ว';
+}
+
 function loadNotifications() {
     fetch((typeof BASE_URL !== 'undefined' ? BASE_URL : '') + '/notifications/get_notifications.php')
         .then(r => r.json())
@@ -14,30 +34,24 @@ function loadNotifications() {
 
             list.innerHTML = '';
             if (data.length === 0) {
-                list.innerHTML = '<li class="dropdown-item text-muted">ไม่มีแจ้งเตือน</li>';
+                list.innerHTML = '<li class="text-muted text-center py-4"><i class="fas fa-bell-slash fa-2x d-block mb-2"></i>ไม่มีแจ้งเตือน</li>';
                 return;
             }
 
             data.slice(0, 10).forEach(n => {
                 const li = document.createElement('li');
                 li.innerHTML = `
-                    <a class="dropdown-item ${n.is_read == 0 ? 'fw-bold' : ''}" href="#"
-                       onclick="markRead(${n.id}); return false;">
-                        <small class="text-muted">${n.created_at}</small><br>
-                        ${n.title}
+                    <a class="dropdown-item d-flex align-items-start gap-2 py-2 px-3 ${n.is_read == 0 ? 'bg-light' : ''}" href="#"
+                       onclick="markRead(${n.id}); return false;" style="white-space:normal;">
+                        ${getNotifIcon(n.type)}
+                        <div style="flex:1; min-width:0;">
+                            <div class="${n.is_read == 0 ? 'fw-bold' : ''}" style="font-size:0.85rem;">${n.title}</div>
+                            <div class="text-muted" style="font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${n.message}</div>
+                            <div class="text-muted" style="font-size:0.7rem; margin-top:2px;">${timeAgo(n.created_at)}</div>
+                        </div>
                     </a>`;
                 list.appendChild(li);
             });
-
-            // Mark All Read button
-            if (unread.length > 0) {
-                const li = document.createElement('li');
-                li.innerHTML = '<hr class="dropdown-divider">';
-                list.appendChild(li);
-                const btn = document.createElement('li');
-                btn.innerHTML = '<a class="dropdown-item text-center text-primary" href="#" onclick="markAllRead(); return false;">อ่านทั้งหมด</a>';
-                list.appendChild(btn);
-            }
         })
         .catch(() => {});
 }

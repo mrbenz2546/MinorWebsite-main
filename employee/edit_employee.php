@@ -33,10 +33,10 @@ if (!$row) {
 <?php include __DIR__ . '/../layout/navbar.php'; ?>
 </div>
 
-<main class="container py-4">
+<main class="container py-4 d-flex flex-column align-items-center">
 <h4><i class="fas fa-user-edit"></i> แก้ไขข้อมูลพนักงาน</h4>
 
-<div class="card" style="max-width:500px;">
+<div class="card" style="max-width:500px; width:100%;">
     <div class="card-body">
         <?php if ($row['profile_img']): ?>
         <div class="text-center mb-3">

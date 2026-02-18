@@ -76,9 +76,14 @@ $history = $hStmt->get_result();
                 <i class="fas fa-clock"></i>
                 <?= date('d/m/Y H:i', strtotime($row['start_time'])) ?> - <?= date('H:i', strtotime($row['end_time'])) ?>
             </div>
-            <?php if (!empty($row['job_detail'])): ?>
-            <div class="mt-1 small text-muted"><?= nl2br(htmlspecialchars($row['job_detail'])) ?></div>
+            <?php if (!empty($row['solution'])): ?>
+            <div class="mt-1 small"><strong class="text-primary">Solution:</strong> <?= htmlspecialchars(mb_substr($row['solution'], 0, 80, 'UTF-8')) ?><?= mb_strlen($row['solution'], 'UTF-8') > 80 ? '...' : '' ?></div>
             <?php endif; ?>
+            <div class="mt-2">
+                <a href="work_history_detail.php?id=<?= $row['id'] ?>" class="btn btn-sm btn-outline-dark">
+                    <i class="fas fa-eye"></i> ดูรายละเอียด
+                </a>
+            </div>
         </div>
     </div>
     <?php endwhile; ?>

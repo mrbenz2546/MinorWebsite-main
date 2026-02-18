@@ -76,7 +76,7 @@ function getDayThai($date)
 
         .name-col {
             text-align: left;
-            background: #fff2cc;
+            background: #d6e4f0;
             position: sticky;
             left: 0;
             min-width: 140px;
@@ -141,7 +141,7 @@ function getDayThai($date)
             <table class="schedule-table">
                 <thead>
                     <tr class="header-blue">
-                        <th rowspan="2" class="name-col">Staff Name</th>
+                        <th rowspan="2" class="name-col" style="color:#ed7d31;">Staff Name</th>
                         <?php for ($d = 1; $d <= $days_in_month; $d++):
                             // สร้าง Timestamp ที่ถูกต้องสำหรับแต่ละวัน
                             $timestamp = mktime(0, 0, 0, $month, $d, $year);

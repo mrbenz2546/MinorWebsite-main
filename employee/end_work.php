@@ -69,6 +69,11 @@ if ($job['map_id']) {
         .device-spare { color: #155724; }
         .device-replace { color: #856404; }
         .device-return { color: #721c24; }
+        .photo-preview { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .photo-preview .preview-item { position: relative; width: 100px; height: 100px; border-radius: 8px; overflow: hidden; border: 2px solid #dee2e6; }
+        .photo-preview .preview-item img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-preview .preview-item .remove-btn { position: absolute; top: 2px; right: 2px; background: rgba(220,53,69,0.9); color: #fff; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; cursor: pointer; line-height: 1; }
+        .section-title { font-weight: 700; font-size: 1rem; color: #333; border-left: 4px solid #dc3545; padding-left: 10px; margin-bottom: 12px; }
     </style>
 </head>
 <body>
@@ -89,6 +94,7 @@ if ($job['map_id']) {
 
     <div class="card-body">
         <!-- Timeline -->
+        <div class="section-title">ข้อมูลเวลา</div>
         <div class="row g-3 mb-4">
             <div class="col-4">
                 <div class="time-box">
@@ -113,7 +119,8 @@ if ($job['map_id']) {
             </div>
         </div>
 
-        <!-- Info -->
+        <!-- Employee Info -->
+        <div class="section-title">ข้อมูลพนักงาน</div>
         <div class="row mb-3">
             <div class="col-sm-6">
                 <strong>พนักงาน:</strong> <?= htmlspecialchars($job['full_name']) ?>
@@ -124,9 +131,9 @@ if ($job['map_id']) {
         </div>
 
         <?php if (!empty($job['job_detail'])): ?>
+        <div class="section-title">รายละเอียดงาน</div>
         <div class="mb-3">
-            <strong>รายละเอียดงาน:</strong>
-            <div class="bg-light p-2 rounded"><?= nl2br(htmlspecialchars($job['job_detail'])) ?></div>
+            <div class="bg-light p-3 rounded"><?= nl2br(htmlspecialchars($job['job_detail'])) ?></div>
         </div>
         <?php endif; ?>
 
@@ -140,8 +147,8 @@ if ($job['map_id']) {
 
         <!-- Devices -->
         <?php if (!empty($devices)): ?>
+        <div class="section-title">อุปกรณ์ที่ใช้</div>
         <div class="mb-3">
-            <strong><i class="fas fa-tools"></i> อุปกรณ์ที่ใช้:</strong>
             <table class="table table-sm table-bordered mt-2 device-table">
                 <thead>
                     <tr><th>Action</th><th>ประเภท</th><th>ชื่อ</th><th>จำนวน</th><th>หมายเหตุ</th></tr>
@@ -166,16 +173,31 @@ if ($job['map_id']) {
         <hr>
 
         <!-- Completion Form -->
-        <form method="post" action="../work/end_work_save.php" id="endWorkForm">
+        <form method="post" action="../work/end_work_save.php" id="endWorkForm" enctype="multipart/form-data">
             <input type="hidden" name="work_id" value="<?= $job['id'] ?>">
             <input type="hidden" name="end_time" value="<?= date('Y-m-d H:i:s') ?>">
 
+            <!-- Solution -->
+            <div class="section-title">วิธีแก้ไข / Solution</div>
             <div class="mb-3">
-                <label class="form-label fw-bold"><i class="fas fa-pen"></i> สรุปการทำงาน (ถ้ามี)</label>
-                <textarea name="completion_notes" class="form-control" rows="3" placeholder="เช่น เปลี่ยน Router สำเร็จ, ติดตั้ง Access Point เสร็จ, ซ่อมสาย LAN..."></textarea>
+                <textarea name="solution" class="form-control" rows="3" placeholder="อธิบายวิธีแก้ไขปัญหา เช่น เปลี่ยน Router, ติดตั้ง Access Point, ซ่อมสาย LAN..." required></textarea>
             </div>
 
-            <div class="d-grid gap-2">
+            <!-- Notes -->
+            <div class="section-title">หมายเหตุเพิ่มเติม</div>
+            <div class="mb-3">
+                <textarea name="completion_notes" class="form-control" rows="2" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"></textarea>
+            </div>
+
+            <!-- Photo Upload -->
+            <div class="section-title">แนบรูปถ่ายงาน</div>
+            <div class="mb-3">
+                <input type="file" name="work_photos[]" id="photoInput" class="form-control" accept="image/jpeg,image/png" multiple>
+                <small class="text-muted">อัปโหลดได้สูงสุด 5 รูป (JPG, PNG ขนาดไม่เกิน 5MB/รูป)</small>
+                <div class="photo-preview" id="photoPreview"></div>
+            </div>
+
+            <div class="d-grid gap-2 mt-4">
                 <button type="submit" class="btn btn-danger btn-lg" onclick="return confirm('ยืนยันปิดงานที่ <?= htmlspecialchars($job['place_name']) ?>?')">
                     <i class="fas fa-check-circle"></i> ยืนยันปิดงาน - จบ Service
                 </button>
@@ -187,5 +209,41 @@ if ($job['map_id']) {
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const photoInput = document.getElementById('photoInput');
+const photoPreview = document.getElementById('photoPreview');
+const maxFiles = 5;
+const maxSize = 5 * 1024 * 1024; // 5MB
+
+photoInput.addEventListener('change', function() {
+    photoPreview.innerHTML = '';
+    const files = Array.from(this.files);
+
+    if (files.length > maxFiles) {
+        alert('อัปโหลดได้สูงสุด ' + maxFiles + ' รูป');
+        this.value = '';
+        return;
+    }
+
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file.size > maxSize) {
+            alert('ไฟล์ ' + file.name + ' มีขนาดเกิน 5MB');
+            this.value = '';
+            photoPreview.innerHTML = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const item = document.createElement('div');
+            item.className = 'preview-item';
+            item.innerHTML = '<img src="' + e.target.result + '" alt="preview">';
+            photoPreview.appendChild(item);
+        };
+        reader.readAsDataURL(file);
+    }
+});
+</script>
 </body>
 </html>

@@ -72,7 +72,26 @@ $B = BASE_URL;
                 <?php endif; ?>
             </ul>
 
-            <ul class="navbar-nav">
+            <ul class="navbar-nav align-items-center">
+                <!-- Notification Bell -->
+                <li class="nav-item dropdown me-2">
+                    <a class="nav-link position-relative" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                        <i class="fas fa-bell fa-lg"></i>
+                        <span id="notif-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display:none; font-size:0.65rem;"></span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow" style="width:360px; max-height:420px; overflow-y:auto;">
+                        <li class="dropdown-header d-flex justify-content-between align-items-center">
+                            <strong><i class="fas fa-bell"></i> แจ้งเตือน</strong>
+                            <a href="#" class="text-primary small text-decoration-none" onclick="markAllRead(); return false;">อ่านทั้งหมด</a>
+                        </li>
+                        <li><hr class="dropdown-divider m-0"></li>
+                        <div id="notif-list">
+                            <li class="dropdown-item text-muted text-center py-3">กำลังโหลด...</li>
+                        </div>
+                    </ul>
+                </li>
+
+                <!-- User Dropdown -->
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
                         <i class="fas fa-user-circle"></i>
@@ -80,9 +99,15 @@ $B = BASE_URL;
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <a class="dropdown-item" href="<?= $B ?>/employee/employee_edit_profile.php">
-                                แก้ไขโปรไฟล์
-                            </a>
+                            <?php if (in_array($role, ['admin','super_admin'])): ?>
+                                <a class="dropdown-item" href="<?= $B ?>/employee/admin_profile.php">
+                                    แก้ไขโปรไฟล์
+                                </a>
+                            <?php else: ?>
+                                <a class="dropdown-item" href="<?= $B ?>/employee/employee_edit_profile.php">
+                                    แก้ไขโปรไฟล์
+                                </a>
+                            <?php endif; ?>
                         </li>
                         <li>
                             <hr class="dropdown-divider">
@@ -103,3 +128,4 @@ $B = BASE_URL;
 <script>
     const BASE_URL = '<?= $B ?>';
 </script>
+<script src="<?= $B ?>/assets/js/main.js"></script>

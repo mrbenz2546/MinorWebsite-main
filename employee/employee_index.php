@@ -45,7 +45,7 @@ $employees = $conn->query("SELECT * FROM employee_info ORDER BY emp_id");
     <?php while ($e = $employees->fetch_assoc()): ?>
     <tr>
         <td class="text-center">
-            <?php if ($e['profile_img']): ?>
+            <?php if (!empty($e['profile_img']) && file_exists(__DIR__ . '/../uploads/' . $e['profile_img'])): ?>
                 <img src="../uploads/<?= htmlspecialchars($e['profile_img']) ?>" class="rounded-circle" width="40" height="40" style="object-fit:cover;">
             <?php else: ?>
                 <i class="fas fa-user-circle fa-2x text-muted"></i>

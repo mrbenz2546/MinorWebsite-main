@@ -29,8 +29,8 @@ if ($stmt->affected_rows > 0) {
 
         // STEP 3 : สร้าง Notification (type: started)
         $notifType  = 'started';
-        $notifTitle = 'เช็คอิน - เริ่มงาน';
-        $notifMsg   = "พนักงาน " . $data['emp_id'] . " เช็คอินเริ่มงานที่ " . $data['place_name'];
+        $notifTitle = 'เช็คอิน - เริ่มงาน โดย ' . $data['full_name'];
+        $notifMsg   = "พนักงาน " . $data['full_name'] . " (" . $data['emp_id'] . ") เช็คอินเริ่มงานที่ สาขา " . $data['place_name'];
 
         $n = $conn->prepare("
             INSERT INTO notifications (emp_id, work_id, type, title, message, is_read, created_at)

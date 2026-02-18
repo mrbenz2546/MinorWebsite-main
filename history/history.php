@@ -58,9 +58,10 @@ $history = $conn->query("
             <th>รหัส</th>
             <th>พนักงาน</th>
             <th>สถานที่</th>
-            <th>รายละเอียด</th>
+            <th>Solution</th>
             <th>เริ่ม</th>
             <th>สิ้นสุด</th>
+            <th>จัดการ</th>
         </tr>
     </thead>
     <tbody>
@@ -70,9 +71,10 @@ $history = $conn->query("
         <td><?= htmlspecialchars($row['emp_id'] ?? '-') ?></td>
         <td><?= htmlspecialchars($row['full_name'] ?? '-') ?></td>
         <td><?= htmlspecialchars($row['place_name']) ?></td>
-        <td><?= htmlspecialchars($row['job_detail'] ?? '-') ?></td>
+        <td><?= htmlspecialchars(mb_substr($row['solution'] ?? '-', 0, 60, 'UTF-8')) ?><?= mb_strlen($row['solution'] ?? '', 'UTF-8') > 60 ? '...' : '' ?></td>
         <td><?= $row['start_time'] ?></td>
         <td><?= $row['end_time'] ?></td>
+        <td><a href="history_detail.php?id=<?= $row['id'] ?>" class="btn btn-sm btn-info"><i class="fas fa-eye"></i> ดู</a></td>
     </tr>
     <?php endwhile; ?>
     </tbody>
