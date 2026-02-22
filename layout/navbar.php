@@ -35,18 +35,44 @@ $B = BASE_URL;
                     </a>
                 </li>
 
-                <li class="nav-item">
-                    <a class="nav-link <?= $currentPage == 'planning.php' ? 'active' : '' ?>"
-                        href="<?= $B ?>/planning.php">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?= in_array($currentPage, ['planning.php','today_closed.php']) ? 'active' : '' ?>"
+                        href="#" data-bs-toggle="dropdown">
                         <i class="fas fa-clipboard-list"></i> แผนงาน
                     </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="<?= $B ?>/planning.php">
+                                <i class="fas fa-clipboard-list me-2"></i>แผนงาน
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="<?= $B ?>/history/today_closed.php">
+                                <i class="fas fa-check-circle text-success me-2"></i>งานที่เพิ่งปิดวันนี้
+                            </a>
+                        </li>
+                    </ul>
                 </li>
 
-                <li class="nav-item">
-                    <a class="nav-link <?= $currentPage == 'map_overview.php' ? 'active' : '' ?>"
-                        href="<?= $B ?>/map/map_overview.php">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle <?= strpos($_SERVER['PHP_SELF'], '/map/') !== false ? 'active' : '' ?>"
+                        href="#" data-bs-toggle="dropdown">
                         <i class="fas fa-map-marked-alt"></i> แผนที่
                     </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="<?= $B ?>/map/map_overview.php">
+                                <i class="fas fa-map me-2"></i>แผนที่ภาพรวม
+                            </a>
+                        </li>
+                        <?php if (in_array($role, ['admin', 'super_admin'])): ?>
+                        <li>
+                            <a class="dropdown-item" href="<?= $B ?>/map/manage_store.php">
+                                <i class="fas fa-store me-2"></i>จัดการสถานที่
+                            </a>
+                        </li>
+                        <?php endif; ?>
+                    </ul>
                 </li>
 
                 <li class="nav-item">

@@ -40,14 +40,6 @@ if ($emp_id) {
     $done = $q3->get_result()->fetch_assoc()['total'];
 }
 
-// ดึงงาน active ปัจจุบัน
-$activeWork = null;
-if ($emp_id && $active > 0) {
-    $aq = $conn->prepare("SELECT w.id, w.place_name, w.start_time, w.job_detail FROM work w WHERE w.emp_id = ? AND w.status = 'active' LIMIT 1");
-    $aq->bind_param("s", $emp_id);
-    $aq->execute();
-    $activeWork = $aq->get_result()->fetch_assoc();
-}
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -83,19 +75,6 @@ if ($emp_id && $active > 0) {
         }
         .hero-section h4 { margin: 0; font-weight: 700; }
         .hero-section .emp-code { opacity: 0.7; font-size: 0.9rem; }
-
-        .active-banner {
-            background: linear-gradient(135deg, #22c55e, #16a34a);
-            color: #fff;
-            border-radius: 16px;
-            padding: 20px 24px;
-            margin: -20px 20px 20px;
-            position: relative;
-            z-index: 1;
-            box-shadow: 0 4px 15px rgba(34,197,94,0.3);
-        }
-        .active-banner .place { font-size: 1.1rem; font-weight: 700; }
-        .active-banner .timer { font-size: 2.2rem; font-weight: 700; font-family: 'Courier New', monospace; }
 
         .content-area { max-width: 600px; margin: 0 auto; padding: 0 16px 24px; }
 
@@ -169,39 +148,8 @@ if ($emp_id && $active > 0) {
     <div class="emp-code"><?= htmlspecialchars($emp_id) ?></div>
 </div>
 
-<!-- Active Work Banner -->
-<?php if ($activeWork): ?>
-<div class="content-area" style="padding-top:0;">
-    <div class="active-banner">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <div class="place"><i class="fas fa-bolt"></i> <?= htmlspecialchars($activeWork['place_name']) ?></div>
-                <div class="small opacity-75">เช็คอิน <?= date('H:i', strtotime($activeWork['start_time'])) ?> น.</div>
-            </div>
-            <div class="text-end">
-                <?php
-                    $diff = time() - strtotime($activeWork['start_time']);
-                    $h = floor($diff / 3600);
-                    $m = floor(($diff % 3600) / 60);
-                ?>
-                <div class="timer"><?= $h ?>:<?= str_pad($m, 2, '0', STR_PAD_LEFT) ?></div>
-                <div class="small opacity-75">ชม. : นาที</div>
-            </div>
-        </div>
-        <div class="mt-2 d-flex gap-2">
-            <a href="employee/end_work.php?work_id=<?= $activeWork['id'] ?>" class="btn btn-light btn-sm fw-bold">
-                <i class="fas fa-stop-circle text-danger"></i> ปิดงาน
-            </a>
-            <a href="employee/start_work.php" class="btn btn-outline-light btn-sm">
-                <i class="fas fa-eye"></i> ดูรายละเอียด
-            </a>
-        </div>
-    </div>
-</div>
-<?php endif; ?>
-
 <!-- Summary Numbers -->
-<div class="content-area" <?= $activeWork ? 'style="padding-top:0;"' : 'style="padding-top:20px;"' ?>>
+<div class="content-area" style="padding-top:20px;">
     <div class="summary-row">
         <div class="summary-box">
             <div class="num" style="color:#f59e0b;"><?= $pending ?></div>

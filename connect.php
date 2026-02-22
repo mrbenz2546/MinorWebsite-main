@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
+date_default_timezone_set('Asia/Bangkok');
 
 $host = "localhost";
 $user = "root";

@@ -44,7 +44,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmtUpdate->bind_param("ss", $status, $emp_id);
             $stmtUpdate->execute();
         }
-        echo "<script>alert('บันทึกตารางงานแล้ว'); window.location='schedule_table.php';</script>";
+        $ret_month = str_pad((int)($_POST['return_month'] ?? date('m')), 2, '0', STR_PAD_LEFT);
+        $ret_year  = (int)($_POST['return_year'] ?? date('Y'));
+        echo "<script>alert('บันทึกตารางงานแล้ว'); window.location='schedule_table.php?month={$ret_month}&year={$ret_year}';</script>";
     } else {
         echo "Error: " . $conn->error;
     }

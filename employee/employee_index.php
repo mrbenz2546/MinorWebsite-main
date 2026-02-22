@@ -37,7 +37,6 @@ $employees = $conn->query("SELECT * FROM employee_info ORDER BY emp_id");
             <th>Line ID</th>
             <th>เบอร์โทร</th>
             <th>สถานะงาน</th>
-            <th>สถานะกิจกรรม</th>
             <th>จัดการ</th>
         </tr>
     </thead>
@@ -60,7 +59,6 @@ $employees = $conn->query("SELECT * FROM employee_info ORDER BY emp_id");
                 <?= $e['work_status'] ?: '-' ?>
             </span>
         </td>
-        <td><?= $e['activity_status'] ?: '-' ?></td>
         <td>
             <a href="edit_employee.php?id=<?= urlencode($e['emp_id']) ?>" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i></a>
             <a href="../delete_data.php?id=<?= urlencode($e['emp_id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('ยืนยันลบ?')"><i class="fas fa-trash"></i></a>

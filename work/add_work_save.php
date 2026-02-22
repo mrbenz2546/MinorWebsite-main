@@ -10,6 +10,9 @@ $job_detail  = $_POST['job_detail']  ?? '';
 $start_time  = $_POST['start_time']  ?? '';
 $emp_id      = $_POST['emp_id']      ?? '';
 $work_status = $_POST['work_status'] ?? 'planned';
+$priority    = $_POST['priority']    ?? 'normal';
+$category    = $_POST['category']    ?? '';
+$note        = $_POST['note']        ?? '';
 
 if ($map_id === 0 || $start_time === '' || $emp_id === '') {
     die('ข้อมูลไม่ครบ');
@@ -25,12 +28,12 @@ $empRow->bind_param("s", $emp_id);
 $empRow->execute();
 $empFullName = $empRow->get_result()->fetch_assoc()['full_name'] ?? $emp_id;
 
-// STEP 1 : บันทึกงาน (work table: emp_id, map_id, place_name, job_detail, start_time, status)
+// STEP 1 : บันทึกงาน (work table: emp_id, map_id, place_name, job_detail, priority, category, note, start_time, status)
 $stmt = $conn->prepare("
-    INSERT INTO work (emp_id, map_id, place_name, job_detail, start_time, status)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO work (emp_id, map_id, place_name, job_detail, priority, category, note, start_time, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ");
-$stmt->bind_param("sissss", $emp_id, $map_id, $placeName, $job_detail, $start_time, $work_status);
+$stmt->bind_param("sisssssss", $emp_id, $map_id, $placeName, $job_detail, $priority, $category, $note, $start_time, $work_status);
 $stmt->execute();
 
 $work_id = $conn->insert_id;
@@ -87,5 +90,5 @@ if ($work_status === 'active') {
     $upd->execute();
 }
 
-header("Location: ../index.php");
+header("Location: ../planning.php");
 exit;

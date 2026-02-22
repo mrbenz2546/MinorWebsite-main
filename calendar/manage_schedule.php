@@ -57,12 +57,18 @@ require_once __DIR__ . '/../connect.php';
     <?php require_once __DIR__ . '/../layout/navbar.php'; ?>
 
     <div class="container mt-4">
-    <a href="schedule_table.php" class="btn-back">
+    <?php
+    $back_month = isset($_GET['month']) ? str_pad((int)$_GET['month'], 2, '0', STR_PAD_LEFT) : date('m');
+    $back_year  = isset($_GET['year'])  ? (int)$_GET['year'] : date('Y');
+    ?>
+    <a href="schedule_table.php?month=<?= $back_month ?>&year=<?= $back_year ?>" class="btn-back">
         < ยกเลิกและกลับไปหน้าปฏิทิน</a>
 
             <div class="form-box">
                 <h3>บันทึกวันหยุด/วันทำงานล่วงหน้า</h3>
                 <form action="save_schedule.php" method="POST">
+                    <input type="hidden" name="return_month" value="<?= $back_month ?>">
+                    <input type="hidden" name="return_year" value="<?= $back_year ?>">
                     พนักงาน:
                     <select name="emp_id" required>
                         <option value="">-- เลือกพนักงาน --</option>
@@ -75,7 +81,13 @@ require_once __DIR__ . '/../connect.php';
                     </select>
 
                     วันที่:
-                    <input type="date" name="work_date" value="<?php echo date('Y-m-d'); ?>" required>
+                    <?php
+                    $default_date = date('Y-m-d');
+                    if (isset($_GET['month']) && isset($_GET['year'])) {
+                        $default_date = (int)$_GET['year'] . '-' . str_pad((int)$_GET['month'], 2, '0', STR_PAD_LEFT) . '-01';
+                    }
+                    ?>
+                    <input type="date" name="work_date" value="<?= $default_date ?>" required>
 
                     สถานะวันนั้น:
                     <select name="shift_code" required>

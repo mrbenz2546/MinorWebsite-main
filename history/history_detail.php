@@ -31,14 +31,18 @@ $photoStmt->bind_param("i", $id);
 $photoStmt->execute();
 $photos = $photoStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-// ดึง map link
+// ดึง map link + contact
 $mapLink = '';
+$hContactName = '';
+$hContactPhone = '';
 if ($job['map_id']) {
-    $mq = $conn->prepare("SELECT google_map_link, place_name FROM map WHERE id = ?");
+    $mq = $conn->prepare("SELECT google_map_link, place_name, contact_name, contact_phone FROM map WHERE id = ?");
     $mq->bind_param("i", $job['map_id']);
     $mq->execute();
     $mapRow = $mq->get_result()->fetch_assoc();
     $mapLink = $mapRow['google_map_link'] ?? '';
+    $hContactName = $mapRow['contact_name'] ?? '';
+    $hContactPhone = $mapRow['contact_phone'] ?? '';
 }
 ?>
 <!DOCTYPE html>
@@ -85,6 +89,12 @@ if ($job['map_id']) {
                     <th>พนักงาน</th>
                     <td><?= htmlspecialchars($job['full_name']) ?> (<?= htmlspecialchars($job['emp_id']) ?>)</td>
                 </tr>
+                <?php if ($hContactName || $hContactPhone): ?>
+                <tr>
+                    <th>ติดต่อสาขา</th>
+                    <td><?= contactDisplay($hContactName, $hContactPhone) ?></td>
+                </tr>
+                <?php endif; ?>
                 <tr>
                     <th>เวลาเริ่มงาน</th>
                     <td><?= date('d/m/Y H:i', strtotime($job['start_time'])) ?></td>
@@ -103,6 +113,14 @@ if ($job['map_id']) {
                     <td><a href="<?= htmlspecialchars($mapLink) ?>" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-map"></i> ดู Google Maps</a></td>
                 </tr>
                 <?php endif; ?>
+                <tr>
+                    <th>ความสำคัญ</th>
+                    <td><?= priorityBadge($job['priority'] ?? 'normal') ?></td>
+                </tr>
+                <tr>
+                    <th>ประเภทงาน</th>
+                    <td><?= categoryBadge($job['category'] ?? '') ?></td>
+                </tr>
                 <tr>
                     <th>รายละเอียดงาน</th>
                     <td><?= nl2br(htmlspecialchars($job['job_detail'] ?? '-')) ?></td>
@@ -140,17 +158,39 @@ if ($job['map_id']) {
     </div>
     <?php endif; ?>
 
-    <!-- รูปถ่าย -->
-    <?php if (!empty($photos)): ?>
-    <div class="section-title"><i class="fas fa-camera"></i> รูปถ่ายงาน</div>
+    <!-- รูปใบงาน + ตราร้าน -->
+    <?php
+    $stampPhotos = array_filter($photos, fn($p) => ($p['photo_type'] ?? 'work') === 'stamp');
+    $workPhotos  = array_filter($photos, fn($p) => ($p['photo_type'] ?? 'work') === 'work');
+    ?>
+    <?php if (!empty($stampPhotos)): ?>
+    <div class="section-title"><i class="fas fa-stamp"></i> รูปใบงาน + ตราร้าน</div>
     <div class="card mb-4">
         <div class="card-body">
             <div class="photo-gallery">
-                <?php foreach ($photos as $p): ?>
+                <?php foreach ($stampPhotos as $p): ?>
+                <img src="../uploads/work_reports/<?= htmlspecialchars($p['file_name']) ?>"
+                     alt="stamp photo"
+                     onclick="showPhoto(this.src)"
+                     title="ใบงาน+ตราร้าน - <?= date('d/m/Y H:i', strtotime($p['uploaded_at'])) ?>"
+                     style="border-color: #ffc107;">
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- รูปงานที่แก้ไขเสร็จ -->
+    <?php if (!empty($workPhotos)): ?>
+    <div class="section-title"><i class="fas fa-tools"></i> รูปงานที่แก้ไขเสร็จ</div>
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="photo-gallery">
+                <?php foreach ($workPhotos as $p): ?>
                 <img src="../uploads/work_reports/<?= htmlspecialchars($p['file_name']) ?>"
                      alt="work photo"
                      onclick="showPhoto(this.src)"
-                     title="<?= date('d/m/Y H:i', strtotime($p['uploaded_at'])) ?>">
+                     title="งานที่แก้ไข - <?= date('d/m/Y H:i', strtotime($p['uploaded_at'])) ?>">
                 <?php endforeach; ?>
             </div>
         </div>

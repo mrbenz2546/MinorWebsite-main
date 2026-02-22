@@ -6,8 +6,10 @@ require_once __DIR__ . '/../connect.php';
 
 $work_id  = $_POST['work_id'] ?? '';
 $end_time = $_POST['end_time'] ?? date('Y-m-d H:i:s');
-$notes    = $_POST['completion_notes'] ?? '';
 $solution = $_POST['solution'] ?? '';
+if ($solution === 'อื่นๆ' && !empty($_POST['solution_other'])) {
+    $solution = $_POST['solution_other'];
+}
 
 if (empty($work_id)) {
     die('ไม่พบรหัสงาน');
@@ -28,28 +30,28 @@ if (!$data) {
     die('ไม่พบงานนี้');
 }
 
-// รวม notes เข้ากับ job_detail ถ้ามี
 $jobDetail = $data['job_detail'] ?? '';
-if ($notes !== '') {
-    $jobDetail = $jobDetail . "\n[สรุปงาน] " . $notes;
-}
 
 $mapId = $data['map_id'] ? (int)$data['map_id'] : null;
 
-// STEP 2 : ย้ายข้อมูลไป history (เพิ่ม solution, map_id)
+// STEP 2 : ย้ายข้อมูลไป history (เพิ่ม solution, map_id, priority, category, checkin_photo)
+$checkinPhoto = $data['checkin_photo'] ?? null;
 $ins = $conn->prepare("
-    INSERT INTO history (emp_id, full_name, place_name, job_detail, solution, start_time, end_time, map_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO history (emp_id, full_name, place_name, job_detail, priority, category, solution, start_time, end_time, map_id, checkin_photo)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ");
-$ins->bind_param("sssssssi",
+$ins->bind_param("sssssssssis",
     $data['emp_id'],
     $data['full_name'],
     $data['place_name'],
     $jobDetail,
+    $data['priority'],
+    $data['category'],
     $solution,
     $data['start_time'],
     $end_time,
-    $mapId
+    $mapId,
+    $checkinPhoto
 );
 $ins->execute();
 $historyId = $conn->insert_id;
@@ -78,29 +80,47 @@ if (!empty($devices)) {
     }
 }
 
-// STEP 2.6 : บันทึกรูปถ่ายงาน
+// STEP 2.6 : บันทึกรูปถ่ายงาน (2 ประเภท: stamp + work)
+$uploadDir = __DIR__ . '/../uploads/work_reports/';
+if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+$allowed = ['jpg', 'jpeg', 'png'];
+
+$insPhoto = $conn->prepare("
+    INSERT INTO work_photos (history_id, photo_type, file_name, uploaded_at)
+    VALUES (?, ?, ?, NOW())
+");
+
+// 2.6a : รูปใบงาน + ตราร้าน (stamp)
+if (isset($_FILES['stamp_photos']) && !empty($_FILES['stamp_photos']['name'][0])) {
+    $fileCount = count($_FILES['stamp_photos']['name']);
+    for ($i = 0; $i < $fileCount; $i++) {
+        if ($_FILES['stamp_photos']['error'][$i] !== UPLOAD_ERR_OK) continue;
+
+        $ext = strtolower(pathinfo($_FILES['stamp_photos']['name'][$i], PATHINFO_EXTENSION));
+        if (!in_array($ext, $allowed)) continue;
+
+        $filename = 'stamp_' . $historyId . '_' . time() . '_' . $i . '.' . $ext;
+        if (move_uploaded_file($_FILES['stamp_photos']['tmp_name'][$i], $uploadDir . $filename)) {
+            $photoType = 'stamp';
+            $insPhoto->bind_param("iss", $historyId, $photoType, $filename);
+            $insPhoto->execute();
+        }
+    }
+}
+
+// 2.6b : รูปงานที่แก้ไขเสร็จ (work)
 if (isset($_FILES['work_photos']) && !empty($_FILES['work_photos']['name'][0])) {
-    $uploadDir = __DIR__ . '/../uploads/work_reports/';
-    $allowed = ['jpg', 'jpeg', 'png'];
-    $maxSize = 5 * 1024 * 1024; // 5MB
-    $maxFiles = 5;
-
-    $insPhoto = $conn->prepare("
-        INSERT INTO work_photos (history_id, file_name, uploaded_at)
-        VALUES (?, ?, NOW())
-    ");
-
-    $fileCount = min(count($_FILES['work_photos']['name']), $maxFiles);
+    $fileCount = count($_FILES['work_photos']['name']);
     for ($i = 0; $i < $fileCount; $i++) {
         if ($_FILES['work_photos']['error'][$i] !== UPLOAD_ERR_OK) continue;
-        if ($_FILES['work_photos']['size'][$i] > $maxSize) continue;
 
         $ext = strtolower(pathinfo($_FILES['work_photos']['name'][$i], PATHINFO_EXTENSION));
         if (!in_array($ext, $allowed)) continue;
 
-        $filename = $historyId . '_' . time() . '_' . $i . '.' . $ext;
+        $filename = 'work_' . $historyId . '_' . time() . '_' . $i . '.' . $ext;
         if (move_uploaded_file($_FILES['work_photos']['tmp_name'][$i], $uploadDir . $filename)) {
-            $insPhoto->bind_param("is", $historyId, $filename);
+            $photoType = 'work';
+            $insPhoto->bind_param("iss", $historyId, $photoType, $filename);
             $insPhoto->execute();
         }
     }

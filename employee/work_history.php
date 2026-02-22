@@ -30,10 +30,11 @@ $history = $hStmt->get_result();
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
-        .emp-navbar { background: #f5c518; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; }
-        .emp-navbar .nav-left { font-weight: 700; color: #333; }
-        .emp-navbar .nav-left small { font-weight: 400; display: block; font-size: 0.85rem; }
-        .emp-navbar .nav-right a { color: #333; text-decoration: none; margin-left: 16px; }
+        .emp-navbar { background: linear-gradient(135deg, #1e3a5f, #2c5f8a); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .emp-navbar .nav-left { font-weight: 700; color: #fff; }
+        .emp-navbar .nav-left small { font-weight: 400; display: block; font-size: 0.85rem; opacity: 0.8; }
+        .emp-navbar .nav-right a { color: rgba(255,255,255,0.85); text-decoration: none; margin-left: 16px; transition: color 0.2s; }
+        .emp-navbar .nav-right a:hover { color: #fff; }
         .history-card { border-radius: 10px; border: 1px solid #e0e0e0; margin-bottom: 12px; }
         .history-card .card-body { padding: 16px; }
         .time-range { font-size: 0.85rem; color: #666; }
@@ -69,6 +70,10 @@ $history = $hStmt->get_result();
                 <div>
                     <strong>#<?= $i++ ?></strong>
                     <span class="ms-2"><i class="fas fa-map-marker-alt text-danger"></i> <?= htmlspecialchars($row['place_name']) ?></span>
+                    <?= priorityBadge($row['priority'] ?? 'normal') ?>
+                    <?php if (!empty($row['category'])): ?>
+                        <?= categoryBadge($row['category']) ?>
+                    <?php endif; ?>
                 </div>
                 <span class="duration-badge"><?= $dH ?>ชม. <?= $dM ?>น.</span>
             </div>

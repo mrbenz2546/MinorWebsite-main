@@ -32,14 +32,18 @@ $photoStmt->bind_param("i", $id);
 $photoStmt->execute();
 $photos = $photoStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
-// ดึง map link
+// ดึง map link + contact
 $mapLink = '';
+$whContactName = '';
+$whContactPhone = '';
 if ($job['map_id']) {
-    $mq = $conn->prepare("SELECT google_map_link FROM map WHERE id = ?");
+    $mq = $conn->prepare("SELECT google_map_link, contact_name, contact_phone FROM map WHERE id = ?");
     $mq->bind_param("i", $job['map_id']);
     $mq->execute();
     $mapRow = $mq->get_result()->fetch_assoc();
     $mapLink = $mapRow['google_map_link'] ?? '';
+    $whContactName = $mapRow['contact_name'] ?? '';
+    $whContactPhone = $mapRow['contact_phone'] ?? '';
 }
 ?>
 <!DOCTYPE html>
@@ -51,16 +55,17 @@ if ($job['map_id']) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
-        .emp-navbar { background: #f5c518; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; }
-        .emp-navbar .nav-left { font-weight: 700; color: #333; }
-        .emp-navbar .nav-right a { color: #333; text-decoration: none; margin-left: 16px; }
+        .emp-navbar { background: linear-gradient(135deg, #1e3a5f, #2c5f8a); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+        .emp-navbar .nav-left { font-weight: 700; color: #fff; }
+        .emp-navbar .nav-right a { color: rgba(255,255,255,0.85); text-decoration: none; margin-left: 16px; transition: color 0.2s; }
+        .emp-navbar .nav-right a:hover { color: #fff; }
         .detail-card { border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
         .time-box { background: #f8f9fa; border-radius: 12px; padding: 16px; text-align: center; }
         .time-box .time-value { font-size: 1.5rem; font-weight: 700; }
         .time-box .time-label { font-size: 0.8rem; color: #666; }
         .duration-box { background: #e8f5e9; border-radius: 12px; padding: 16px; text-align: center; }
         .duration-box .time-value { font-size: 1.5rem; font-weight: 700; color: #2e7d32; }
-        .section-title { font-weight: 700; font-size: 0.95rem; color: #333; border-left: 4px solid #f5c518; padding-left: 10px; margin: 16px 0 10px; }
+        .section-title { font-weight: 700; font-size: 0.95rem; color: #333; border-left: 4px solid #2c5f8a; padding-left: 10px; margin: 16px 0 10px; }
         .device-spare { color: #155724; }
         .device-replace { color: #856404; }
         .device-return { color: #721c24; }
@@ -118,6 +123,27 @@ if ($job['map_id']) {
         </div>
         <?php endif; ?>
 
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <div><strong class="text-muted me-1">ความสำคัญ:</strong> <?= priorityBadge($job['priority'] ?? 'normal') ?></div>
+            <?php if (!empty($job['category'])): ?>
+            <div><strong class="text-muted me-1">ประเภท:</strong> <?= categoryBadge($job['category']) ?></div>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($whContactName || $whContactPhone): ?>
+        <div class="mb-3" style="background:#f0f7ff; padding:10px 14px; border-radius:8px; border-left:3px solid #3b82f6;">
+            <small class="text-muted"><i class="fas fa-address-book"></i> ติดต่อสาขา</small>
+            <?php if ($whContactName): ?>
+                <div class="fw-bold"><?= htmlspecialchars($whContactName) ?></div>
+            <?php endif; ?>
+            <?php if ($whContactPhone): ?>
+                <a href="tel:<?= htmlspecialchars($whContactPhone) ?>" class="text-decoration-none">
+                    <i class="fas fa-phone"></i> <?= htmlspecialchars($whContactPhone) ?>
+                </a>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
         <?php if (!empty($job['job_detail'])): ?>
         <div class="section-title">รายละเอียดงาน</div>
         <div class="bg-light p-3 rounded mb-3"><?= nl2br(htmlspecialchars($job['job_detail'])) ?></div>
@@ -148,10 +174,26 @@ if ($job['map_id']) {
         </table>
         <?php endif; ?>
 
-        <?php if (!empty($photos)): ?>
-        <div class="section-title">รูปถ่ายงาน</div>
-        <div class="photo-gallery">
-            <?php foreach ($photos as $p): ?>
+        <?php
+        $stampPhotos = array_filter($photos, fn($p) => ($p['photo_type'] ?? 'work') === 'stamp');
+        $workPhotos  = array_filter($photos, fn($p) => ($p['photo_type'] ?? 'work') === 'work');
+        ?>
+        <?php if (!empty($stampPhotos)): ?>
+        <div class="section-title"><i class="fas fa-stamp me-1"></i> รูปใบงาน + ตราร้าน</div>
+        <div class="photo-gallery mb-3">
+            <?php foreach ($stampPhotos as $p): ?>
+            <img src="../uploads/work_reports/<?= htmlspecialchars($p['file_name']) ?>"
+                 alt="stamp photo"
+                 onclick="showPhoto(this.src)"
+                 style="border-color: #ffc107;">
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!empty($workPhotos)): ?>
+        <div class="section-title"><i class="fas fa-tools me-1"></i> รูปงานที่แก้ไขเสร็จ</div>
+        <div class="photo-gallery mb-3">
+            <?php foreach ($workPhotos as $p): ?>
             <img src="../uploads/work_reports/<?= htmlspecialchars($p['file_name']) ?>"
                  alt="work photo"
                  onclick="showPhoto(this.src)">

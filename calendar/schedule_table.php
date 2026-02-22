@@ -4,10 +4,32 @@ require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin', 'super_admin']);
 require_once __DIR__ . '/../connect.php';
 
-// ตั้งค่าเดือนและปีปัจจุบัน
-$month = date('m');
-$year = date('Y');
-$days_in_month = cal_days_in_month(CAL_GREGORIAN, $month, $year);
+// รับค่าเดือน/ปี จาก GET parameter (ถ้าไม่มีใช้เดือนปัจจุบัน)
+$now_month = (int) date('m');
+$now_year  = (int) date('Y');
+
+$month = isset($_GET['month']) ? (int) $_GET['month'] : $now_month;
+$year  = isset($_GET['year'])  ? (int) $_GET['year']  : $now_year;
+
+if ($month < 1 || $month > 12) $month = $now_month;
+
+// จำกัดช่วง: ย้อนหลัง 12 เดือน, ล่วงหน้า 3 เดือน
+$min_ts = mktime(0, 0, 0, $now_month - 12, 1, $now_year);
+$max_ts = mktime(0, 0, 0, $now_month + 3,  1, $now_year);
+$cur_ts = mktime(0, 0, 0, $month, 1, $year);
+if ($cur_ts < $min_ts || $cur_ts > $max_ts) { $month = $now_month; $year = $now_year; }
+
+$month = str_pad($month, 2, '0', STR_PAD_LEFT);
+$days_in_month = cal_days_in_month(CAL_GREGORIAN, (int)$month, $year);
+
+// คำนวณเดือนก่อนหน้า/ถัดไป
+$prev_ts = mktime(0, 0, 0, (int)$month - 1, 1, $year);
+$next_ts = mktime(0, 0, 0, (int)$month + 1, 1, $year);
+$prev_month = date('m', $prev_ts); $prev_year = date('Y', $prev_ts);
+$next_month = date('m', $next_ts); $next_year = date('Y', $next_ts);
+$show_prev = ($prev_ts >= $min_ts);
+$show_next = ($next_ts <= $max_ts);
+$is_current = ((int)$month === $now_month && (int)$year === $now_year);
 
 // ฟังก์ชันดึงชื่อวันภาษาไทยย่อ
 function getDayThai($date)
@@ -118,6 +140,71 @@ function getDayThai($date)
             border: 1px solid #000;
             padding: 8px 15px;
         }
+
+        /* Inline Edit */
+        td.editable {
+            cursor: pointer;
+            position: relative;
+            min-width: 28px;
+        }
+        td.editable:hover {
+            outline: 2px solid #2f5597;
+            outline-offset: -2px;
+        }
+
+        /* Shift Popup */
+        .shift-popup {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            background: #fff;
+            border: 2px solid #2f5597;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+            padding: 6px;
+            min-width: 180px;
+        }
+        .shift-popup .popup-header {
+            font-size: 11px;
+            color: #666;
+            padding: 2px 6px 4px;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 4px;
+        }
+        .shift-popup .shift-btn {
+            display: inline-block;
+            width: 42px;
+            height: 32px;
+            line-height: 32px;
+            text-align: center;
+            margin: 2px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        .shift-popup .shift-btn:hover {
+            transform: scale(1.15);
+            border-color: #2f5597;
+        }
+        .shift-popup .shift-btn.clear-btn {
+            background: #f8f8f8;
+            color: #999;
+            width: 100%;
+            margin-top: 4px;
+            border-style: dashed;
+        }
+        .shift-popup .shift-btn.clear-btn:hover {
+            background: #fee;
+            color: #c00;
+            border-color: #c00;
+        }
+
+        td.saving {
+            opacity: 0.5;
+        }
     </style>
 </head>
 
@@ -126,15 +213,37 @@ function getDayThai($date)
     <?php require_once __DIR__ . '/../layout/navbar.php'; ?>
 
     <div class="container-fluid mt-4">
-        <div class="d-flex justify-content-end mb-3">
-            <a href="manage_schedule.php" class="btn btn-warning">
-                <i class="fas fa-plus"></i> เพิ่มตารางงาน (หยุด/ลา/OT)
-            </a>
-        </div>
+        <div class="d-flex justify-content-center align-items-center mb-4">
+            <?php if ($show_prev): ?>
+                <a href="?month=<?= $prev_month ?>&year=<?= $prev_year ?>" class="btn btn-outline-secondary me-3">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            <?php else: ?>
+                <span class="btn btn-outline-secondary me-3 disabled" style="opacity:0.35;pointer-events:none;">
+                    <i class="fas fa-chevron-left"></i>
+                </span>
+            <?php endif; ?>
 
-        <h2 class="text-center mb-4">
-            Working Schedule (<?= date('F Y'); ?>)
-        </h2>
+            <h2 class="mb-0">
+                Working Schedule (<?= date('F Y', mktime(0, 0, 0, (int)$month, 1, $year)) ?>)
+            </h2>
+
+            <?php if ($show_next): ?>
+                <a href="?month=<?= $next_month ?>&year=<?= $next_year ?>" class="btn btn-outline-secondary ms-3">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            <?php else: ?>
+                <span class="btn btn-outline-secondary ms-3 disabled" style="opacity:0.35;pointer-events:none;">
+                    <i class="fas fa-chevron-right"></i>
+                </span>
+            <?php endif; ?>
+
+            <?php if (!$is_current): ?>
+                <a href="?month=<?= str_pad($now_month, 2, '0', STR_PAD_LEFT) ?>&year=<?= $now_year ?>" class="btn btn-sm btn-info ms-3">
+                    <i class="fas fa-calendar-day"></i> วันนี้
+                </a>
+            <?php endif; ?>
+        </div>
 
 
         <div class="table-wrapper">
@@ -200,7 +309,8 @@ function getDayThai($date)
                                     $cls = 'bg-ot';
                                 }
                             ?>
-                                <td class="<?php echo $cls; ?>" style="background-color:<?php echo $color; ?>"><?php echo $code; ?></td>
+                                <td class="editable <?php echo $cls; ?>" style="background-color:<?php echo $color; ?>"
+                                    data-emp="<?= $eid ?>" data-date="<?= $curr_date ?>"><?php echo $code; ?></td>
                             <?php endfor; ?>
                             <td class="summary-box"><?php echo $h; ?></td>
                             <td class="summary-box"><?php echo $v; ?></td>
@@ -239,6 +349,137 @@ function getDayThai($date)
             </table>
         </div>
 
+<!-- Shift Popup -->
+<div class="shift-popup" id="shiftPopup">
+    <div class="popup-header" id="popupLabel"></div>
+    <div id="popupButtons"></div>
+</div>
+
+<?php
+// ดึง shift_settings ทั้งหมดส่งให้ JS
+$shiftList = [];
+$qShifts = $conn->query("SELECT shift_code, color_code FROM shift_settings ORDER BY shift_code");
+while ($s = $qShifts->fetch_assoc()) {
+    $shiftList[] = $s;
+}
+?>
+<script>
+const SHIFTS = <?= json_encode($shiftList, JSON_UNESCAPED_UNICODE) ?>;
+const popup = document.getElementById('shiftPopup');
+const popupLabel = document.getElementById('popupLabel');
+const popupBtns = document.getElementById('popupButtons');
+let activeCell = null;
+
+// สร้างปุ่มใน popup
+function buildPopup() {
+    let html = '';
+    SHIFTS.forEach(s => {
+        html += `<span class="shift-btn" data-code="${s.shift_code}"
+                       style="background:${s.color_code}">${s.shift_code}</span>`;
+    });
+    html += `<span class="shift-btn clear-btn" data-code="-"><i class="fas fa-times"></i> ลบ</span>`;
+    popupBtns.innerHTML = html;
+
+    popupBtns.querySelectorAll('.shift-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const code = this.dataset.code;
+            saveShift(code);
+        });
+    });
+}
+buildPopup();
+
+// คลิก cell → แสดง popup
+document.querySelectorAll('td.editable').forEach(td => {
+    td.addEventListener('click', function(e) {
+        e.stopPropagation();
+        activeCell = this;
+
+        const emp = this.dataset.emp;
+        const date = this.dataset.date;
+        popupLabel.textContent = `${emp} | ${date}`;
+
+        // ตำแหน่ง popup
+        const rect = this.getBoundingClientRect();
+        let top = rect.bottom + 4;
+        let left = rect.left;
+
+        // ป้องกันหลุดขอบขวา/ล่าง
+        if (left + 200 > window.innerWidth) left = window.innerWidth - 210;
+        if (top + 200 > window.innerHeight) top = rect.top - 200;
+
+        popup.style.top = top + 'px';
+        popup.style.left = left + 'px';
+        popup.style.display = 'block';
+    });
+});
+
+// คลิกนอก popup → ปิด
+document.addEventListener('click', function() {
+    popup.style.display = 'none';
+    activeCell = null;
+});
+popup.addEventListener('click', function(e) { e.stopPropagation(); });
+
+// บันทึกผ่าน AJAX
+function saveShift(code) {
+    if (!activeCell) return;
+    const emp = activeCell.dataset.emp;
+    const date = activeCell.dataset.date;
+
+    popup.style.display = 'none';
+    activeCell.classList.add('saving');
+
+    const body = new URLSearchParams({ emp_id: emp, work_date: date, shift_code: code === '-' ? '' : code });
+
+    fetch('save_schedule_ajax.php', { method: 'POST', body: body })
+        .then(r => r.json())
+        .then(data => {
+            activeCell.classList.remove('saving');
+            if (data.ok) {
+                activeCell.textContent = data.code;
+                activeCell.style.backgroundColor = data.color;
+                activeCell.className = 'editable';
+                // เพิ่ม class สีกลับ
+                if (data.code === 'H') activeCell.classList.add('bg-holiday');
+                else if (data.code === 'V') activeCell.classList.add('bg-vacation');
+                else if (data.code === 'P') activeCell.classList.add('bg-personal');
+                else if (data.code && data.code.includes('OT')) activeCell.classList.add('bg-ot');
+
+                updateRowTotals(activeCell.closest('tr'));
+            } else {
+                alert('Error: ' + (data.msg || 'บันทึกไม่สำเร็จ'));
+            }
+            activeCell = null;
+        })
+        .catch(() => {
+            activeCell.classList.remove('saving');
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+            activeCell = null;
+        });
+}
+
+// อัปเดตยอดรวม H/V/P/OT ในแถว
+function updateRowTotals(tr) {
+    let h=0, v=0, p=0, ot=0;
+    tr.querySelectorAll('td.editable').forEach(td => {
+        const code = td.textContent.trim();
+        if (code === 'H') h++;
+        else if (code === 'V') v++;
+        else if (code === 'P') p++;
+        else if (code.includes('OT')) ot++;
+    });
+    const sums = tr.querySelectorAll('td.summary-box');
+    if (sums.length >= 4) {
+        sums[0].textContent = h;
+        sums[1].textContent = v;
+        sums[2].textContent = p;
+        sums[3].textContent = ot;
+    }
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 
 </html>

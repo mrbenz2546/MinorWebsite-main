@@ -42,7 +42,7 @@ function loadNotifications() {
                 const li = document.createElement('li');
                 li.innerHTML = `
                     <a class="dropdown-item d-flex align-items-start gap-2 py-2 px-3 ${n.is_read == 0 ? 'bg-light' : ''}" href="#"
-                       onclick="markRead(${n.id}); return false;" style="white-space:normal;">
+                       onclick="notifClick(${n.id}, '${n.type}', ${n.work_id || 0}); return false;" style="white-space:normal;">
                         ${getNotifIcon(n.type)}
                         <div style="flex:1; min-width:0;">
                             <div class="${n.is_read == 0 ? 'fw-bold' : ''}" style="font-size:0.85rem;">${n.title}</div>
@@ -61,6 +61,22 @@ function markRead(id) {
     formData.append('id', id);
     fetch((typeof BASE_URL !== 'undefined' ? BASE_URL : '') + '/notifications/mark_read.php', { method: 'POST', body: formData })
         .then(() => loadNotifications());
+}
+
+function notifClick(id, type, workId) {
+    const base = (typeof BASE_URL !== 'undefined' ? BASE_URL : '');
+    const formData = new FormData();
+    formData.append('id', id);
+    fetch(base + '/notifications/mark_read.php', { method: 'POST', body: formData })
+        .then(() => {
+            if (type === 'completed' && workId > 0) {
+                window.location.href = base + '/history/history_detail.php?id=' + workId;
+            } else if ((type === 'started' || type === 'assigned') && workId > 0) {
+                window.location.href = base + '/index.php';
+            } else {
+                loadNotifications();
+            }
+        });
 }
 
 function markAllRead() {
@@ -82,21 +98,26 @@ function addDeviceRow() {
     deviceIndex++;
     const container = document.getElementById('device-container');
     if (!container) return;
+    const idx = deviceIndex;
+
+    // ซ่อนข้อความว่าง
+    const emptyMsg = document.getElementById('deviceEmptyMsg');
+    if (emptyMsg) emptyMsg.style.display = 'none';
 
     const row = document.createElement('div');
-    row.className = 'device-row d-flex gap-2 align-items-center';
-    row.id = 'device-row-' + deviceIndex;
+    row.className = 'device-row d-flex gap-2 align-items-center mb-2 p-2 border rounded bg-light';
+    row.id = 'device-row-' + idx;
     row.innerHTML = `
-        <select name="devices[${deviceIndex}][action]" class="form-select form-select-sm" style="width:120px;" required>
+        <select name="devices[${idx}][action]" class="form-select form-select-sm" style="width:110px;" required>
             <option value="spare">Spare</option>
             <option value="replace">Replace</option>
             <option value="return">Return</option>
         </select>
-        <input type="text" name="devices[${deviceIndex}][device_type]" class="form-control form-control-sm" placeholder="ประเภทอุปกรณ์" required>
-        <input type="text" name="devices[${deviceIndex}][device_name]" class="form-control form-control-sm" placeholder="ชื่ออุปกรณ์">
-        <input type="number" name="devices[${deviceIndex}][qty]" class="form-control form-control-sm" style="width:80px;" value="1" min="1">
-        <input type="text" name="devices[${deviceIndex}][note]" class="form-control form-control-sm" placeholder="หมายเหตุ">
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDeviceRow(${deviceIndex})">X</button>
+        <input type="text" name="devices[${idx}][device_type]" class="form-control form-control-sm" placeholder="ประเภทอุปกรณ์" required>
+        <input type="text" name="devices[${idx}][device_name]" class="form-control form-control-sm" placeholder="ชื่อ/รุ่น">
+        <input type="number" name="devices[${idx}][qty]" class="form-control form-control-sm" style="width:70px;" value="1" min="1">
+        <input type="text" name="devices[${idx}][note]" class="form-control form-control-sm" placeholder="หมายเหตุ">
+        <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeDeviceRow(${idx})"><i class="fas fa-times"></i></button>
     `;
     container.appendChild(row);
 }

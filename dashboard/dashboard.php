@@ -12,28 +12,6 @@ $empTotal    = $conn->query("SELECT COUNT(*) AS total FROM employee_info")->fetc
 $empFree     = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE work_status = 'ว่าง'")->fetch_assoc()['total'];
 $empBusy     = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE work_status = 'ไม่ว่าง'")->fetch_assoc()['total'];
 
-// ========== กราฟ: งานเสร็จ 7 วันย้อนหลัง ==========
-$chartLabels = [];
-$chartData   = [];
-for ($i = 6; $i >= 0; $i--) {
-    $date = date('Y-m-d', strtotime("-{$i} days"));
-    $chartLabels[] = date('d/m', strtotime($date));
-    $q = $conn->prepare("SELECT COUNT(*) AS total FROM history WHERE DATE(end_time) = ?");
-    $q->bind_param("s", $date);
-    $q->execute();
-    $chartData[] = (int)$q->get_result()->fetch_assoc()['total'];
-}
-
-// ========== กราฟ: งานเริ่ม 7 วันย้อนหลัง ==========
-$chartStartData = [];
-for ($i = 6; $i >= 0; $i--) {
-    $date = date('Y-m-d', strtotime("-{$i} days"));
-    $q = $conn->prepare("SELECT COUNT(*) AS total FROM history WHERE DATE(start_time) = ?");
-    $q->bind_param("s", $date);
-    $q->execute();
-    $chartStartData[] = (int)$q->get_result()->fetch_assoc()['total'];
-}
-
 // ========== งาน Active ==========
 $activeJobs = $conn->query("
     SELECT w.id AS work_id, w.start_time, w.place_name, w.job_detail,
@@ -54,19 +32,6 @@ $plannedJobs = $conn->query("
     ORDER BY w.start_time ASC
 ");
 
-// ========== แจ้งเตือนล่าสุด ==========
-$notifications = $conn->query("
-    SELECT n.*, ei.full_name
-    FROM notifications n
-    LEFT JOIN employee_info ei ON n.emp_id = ei.emp_id
-    ORDER BY n.created_at DESC
-    LIMIT 8
-");
-
-// ========== สถานะพนักงาน ==========
-$empWorking = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE activity_status = 'ทำงาน'")->fetch_assoc()['total'];
-$empOT      = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE activity_status = 'OT'")->fetch_assoc()['total'];
-$empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE activity_status IN ('หยุด','ลา')")->fetch_assoc()['total'];
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -77,7 +42,6 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="../assets/css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         body { background: #f4f6f9; }
         .content-header { padding: 16px 0 8px; }
@@ -247,39 +211,6 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
             margin-right: 6px;
         }
 
-        /* ===== Progress bars ===== */
-        .emp-stat-bar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        .emp-stat-bar .stat-label {
-            width: 80px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            color: #555;
-        }
-        .emp-stat-bar .bar-wrap {
-            flex: 1;
-            height: 22px;
-            background: #f0f0f0;
-            border-radius: 11px;
-            overflow: hidden;
-        }
-        .emp-stat-bar .bar-fill {
-            height: 100%;
-            border-radius: 11px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: #fff;
-            min-width: 28px;
-            transition: width 0.6s ease;
-        }
-
     </style>
 </head>
 <body>
@@ -351,68 +282,6 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
             <a href="<?= BASE_URL ?>/employee/employee_index.php" class="footer-link">
                 ดูรายละเอียด <i class="fas fa-arrow-circle-right"></i>
             </a>
-        </div>
-    </div>
-</div>
-
-<!-- ===== Chart + Employee Status ===== -->
-<div class="row g-3 mb-4">
-    <!-- Chart -->
-    <div class="col-lg-8">
-        <div class="dash-card h-100">
-            <div class="card-head">
-                <i class="fas fa-chart-area text-primary"></i> สรุปงาน 7 วันย้อนหลัง
-                <div class="tools"></div>
-            </div>
-            <div class="card-body-inner">
-                <canvas id="workChart" height="110"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- Employee Status -->
-    <div class="col-lg-4">
-        <div class="dash-card h-100">
-            <div class="card-head">
-                <i class="fas fa-user-clock text-success"></i> สถานะพนักงาน
-            </div>
-            <div class="card-body-inner">
-                <div class="text-center mb-3">
-                    <canvas id="empChart" height="160"></canvas>
-                </div>
-                <div class="emp-stat-bar">
-                    <span class="stat-label">ทำงาน</span>
-                    <div class="bar-wrap">
-                        <div class="bar-fill" style="width:<?= $empTotal ? round($empWorking/$empTotal*100) : 0 ?>%; background:#22c55e;">
-                            <?= $empWorking ?>
-                        </div>
-                    </div>
-                </div>
-                <div class="emp-stat-bar">
-                    <span class="stat-label">OT</span>
-                    <div class="bar-wrap">
-                        <div class="bar-fill" style="width:<?= $empTotal ? round($empOT/$empTotal*100) : 0 ?>%; background:#f59e0b;">
-                            <?= $empOT ?>
-                        </div>
-                    </div>
-                </div>
-                <div class="emp-stat-bar">
-                    <span class="stat-label">หยุด/ลา</span>
-                    <div class="bar-wrap">
-                        <div class="bar-fill" style="width:<?= $empTotal ? round($empLeave/$empTotal*100) : 0 ?>%; background:#ef4444;">
-                            <?= $empLeave ?>
-                        </div>
-                    </div>
-                </div>
-                <div class="emp-stat-bar">
-                    <span class="stat-label">ว่าง</span>
-                    <div class="bar-wrap">
-                        <div class="bar-fill" style="width:<?= $empTotal ? round($empFree/$empTotal*100) : 0 ?>%; background:#3b82f6;">
-                            <?= $empFree ?>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
@@ -521,106 +390,11 @@ $empLeave   = $conn->query("SELECT COUNT(*) AS total FROM employee_info WHERE ac
             </div>
         </div>
 
-        <!-- Recent Notifications -->
-        <div class="dash-card">
-            <div class="card-head">
-                <i class="fas fa-bell text-danger"></i> แจ้งเตือนล่าสุด
-            </div>
-            <div class="card-body-inner" style="max-height: 320px; overflow-y: auto;">
-                <?php if ($notifications->num_rows == 0): ?>
-                    <div class="text-muted text-center py-3">ไม่มีการแจ้งเตือน</div>
-                <?php else: ?>
-                    <?php while ($n = $notifications->fetch_assoc()):
-                        $iconMap = [
-                            'started'   => ['bg-success', 'fa-play-circle'],
-                            'completed' => ['bg-primary', 'fa-check-circle'],
-                            'assigned'  => ['bg-warning', 'fa-paper-plane'],
-                        ];
-                        $ic = $iconMap[$n['type']] ?? ['bg-secondary', 'fa-info-circle'];
-                    ?>
-                    <div class="activity-item <?= $n['is_read'] ? '' : 'bg-light rounded px-2' ?>">
-                        <div class="act-icon <?= $ic[0] ?>">
-                            <i class="fas <?= $ic[1] ?>"></i>
-                        </div>
-                        <div class="act-text">
-                            <strong><?= htmlspecialchars($n['title']) ?></strong><br>
-                            <?= htmlspecialchars($n['message']) ?>
-                        </div>
-                        <div class="act-time"><?= date('d/m H:i', strtotime($n['created_at'])) ?></div>
-                    </div>
-                    <?php endwhile; ?>
-                <?php endif; ?>
-            </div>
-        </div>
     </div>
 </div>
 
 </main>
 
-<!-- ===== Scripts ===== -->
-<script>
-// ===== Work Chart =====
-const ctx = document.getElementById('workChart').getContext('2d');
-let workChart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-        labels: <?= json_encode($chartLabels) ?>,
-        datasets: [
-            {
-                label: 'งานเสร็จ',
-                data: <?= json_encode($chartData) ?>,
-                backgroundColor: 'rgba(34,197,94,0.7)',
-                borderColor: '#22c55e',
-                borderWidth: 1,
-                borderRadius: 6
-            },
-            {
-                label: 'งานเริ่ม',
-                data: <?= json_encode($chartStartData) ?>,
-                backgroundColor: 'rgba(59,130,246,0.7)',
-                borderColor: '#3b82f6',
-                borderWidth: 1,
-                borderRadius: 6
-            }
-        ]
-    },
-    options: {
-        responsive: true,
-        plugins: {
-            legend: { position: 'top' }
-        },
-        scales: {
-            y: {
-                beginAtZero: true,
-                ticks: { stepSize: 1 }
-            }
-        }
-    }
-});
-
-// ===== Employee Donut Chart =====
-const empCtx = document.getElementById('empChart').getContext('2d');
-new Chart(empCtx, {
-    type: 'doughnut',
-    data: {
-        labels: ['ทำงาน', 'OT', 'หยุด/ลา', 'ว่าง'],
-        datasets: [{
-            data: [<?= $empWorking ?>, <?= $empOT ?>, <?= $empLeave ?>, <?= $empFree ?>],
-            backgroundColor: ['#22c55e', '#f59e0b', '#ef4444', '#3b82f6'],
-            borderWidth: 2,
-            borderColor: '#fff'
-        }]
-    },
-    options: {
-        responsive: true,
-        cutout: '65%',
-        plugins: {
-            legend: { display: false }
-        }
-    }
-});
-
-</script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
