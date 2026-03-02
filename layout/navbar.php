@@ -8,6 +8,13 @@ if (!defined('BASE_URL')) {
 $currentPage = basename($_SERVER['PHP_SELF']);
 $role = $_SESSION['role'] ?? '';
 $B = BASE_URL;
+
+// นับจำนวนงานที่เช็คอิน (active + มีรูป)
+$_checkinCount = 0;
+if (in_array($role, ['admin', 'super_admin']) && isset($conn)) {
+    $__cq = $conn->query("SELECT COUNT(*) AS cnt FROM work WHERE status = 'active' AND checkin_photo IS NOT NULL AND checkin_photo != ''");
+    $_checkinCount = (int)($__cq->fetch_assoc()['cnt'] ?? 0);
+}
 ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container-fluid">
@@ -99,6 +106,22 @@ $B = BASE_URL;
             </ul>
 
             <ul class="navbar-nav align-items-center">
+                <!-- Checkin Badge -->
+                <?php if (in_array($role, ['admin', 'super_admin'])): ?>
+                <li class="nav-item me-2">
+                    <a class="nav-link position-relative <?= $currentPage == 'checkins.php' ? 'active' : '' ?>"
+                       href="<?= $B ?>/work/checkins.php"
+                       title="งานที่เช็คอิน">
+                        <i class="fas fa-camera fa-lg"></i>
+                        <?php if ($_checkinCount > 0): ?>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-success" style="font-size:0.65rem;">
+                            <?= $_checkinCount ?>
+                        </span>
+                        <?php endif; ?>
+                    </a>
+                </li>
+                <?php endif; ?>
+
                 <!-- Notification Bell -->
                 <li class="nav-item dropdown me-2">
                     <a class="nav-link position-relative" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside">

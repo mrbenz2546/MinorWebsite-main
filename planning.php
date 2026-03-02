@@ -25,6 +25,22 @@ while ($e = $empList->fetch_assoc()) {
 // ดึง group_name + equipment_type ที่เคยใช้
 $usedGroups = $conn->query("SELECT DISTINCT group_name FROM store_equipment ORDER BY group_name");
 $usedTypes  = $conn->query("SELECT DISTINCT equipment_type FROM store_equipment ORDER BY equipment_type");
+
+// ดึงจำนวนงานแต่ละพนักงาน
+$empJobCounts = [];
+$empJobQ = $conn->query("
+    SELECT ei.emp_id, ei.full_name,
+        SUM(w.status = 'active') AS active_count,
+        SUM(w.status = 'planned') AS planned_count,
+        COUNT(w.id) AS total_count
+    FROM employee_info ei
+    LEFT JOIN work w ON ei.emp_id = w.emp_id
+    GROUP BY ei.emp_id
+    ORDER BY (SUM(w.status = 'active') + SUM(w.status = 'planned')) DESC, ei.full_name
+");
+while ($ej = $empJobQ->fetch_assoc()) {
+    $empJobCounts[] = $ej;
+}
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -35,17 +51,6 @@ $usedTypes  = $conn->query("SELECT DISTINCT equipment_type FROM store_equipment 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
     <style>
-        /* ===== Summary Cards ===== */
-        .summary-card { border-radius: 12px; padding: 16px 20px; color: #fff; position: relative; overflow: hidden; transition: transform 0.2s; cursor: default; }
-        .summary-card:hover { transform: translateY(-3px); }
-        .summary-card .sc-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 2.5rem; opacity: 0.2; }
-        .summary-card .sc-num { font-size: 2rem; font-weight: 800; line-height: 1; }
-        .summary-card .sc-label { font-size: 0.82rem; opacity: 0.9; margin-top: 2px; }
-        .sc-planned { background: linear-gradient(135deg, #f6ad55, #ed8936); }
-        .sc-active { background: linear-gradient(135deg, #68d391, #38a169); }
-        .sc-completed { background: linear-gradient(135deg, #63b3ed, #3182ce); }
-        .sc-total { background: linear-gradient(135deg, #b794f4, #805ad5); }
-
         /* ===== Toast ===== */
         .toast-container { position: fixed; top: 80px; right: 20px; z-index: 9999; }
 
@@ -124,6 +129,42 @@ $usedTypes  = $conn->query("SELECT DISTINCT equipment_type FROM store_equipment 
 
         /* ===== End Work Modal ===== */
         .end-work-info { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+
+        /* ===== Employee Overview Grid ===== */
+        .emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+        .emp-tile {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 16px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: inherit;
+        }
+        .emp-tile:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 15px rgba(59,130,246,0.12);
+            transform: translateY(-2px);
+            color: inherit;
+        }
+        .emp-tile.has-active { border-left: 3.5px solid #16a34a; }
+        .emp-tile.has-planned { border-left: 3.5px solid #d97706; }
+        .emp-tile.has-none { border-left: 3.5px solid #e2e8f0; }
+        .emp-avatar {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.9rem;
+            color: #fff; flex-shrink: 0;
+        }
+        .emp-tile-info { flex: 1; min-width: 0; }
+        .emp-tile-name { font-weight: 700; font-size: 0.88rem; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .emp-tile-badges { display: flex; gap: 4px; margin-top: 3px; flex-wrap: wrap; }
+        .emp-tile-badges .badge { font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; }
+        .emp-tile-arrow { color: #cbd5e1; font-size: 0.8rem; transition: transform 0.2s; }
+        .emp-tile:hover .emp-tile-arrow { transform: translateX(3px); color: #3b82f6; }
     </style>
 </head>
 <body>
@@ -138,34 +179,46 @@ $usedTypes  = $conn->query("SELECT DISTINCT equipment_type FROM store_equipment 
 <main class="container py-4">
 <h4 class="mb-3"><i class="fas fa-clipboard-list"></i> วางแผนงาน</h4>
 
-<!-- ================= SUMMARY CARDS ================= -->
-<div class="row g-3 mb-4" id="summaryCards">
-    <div class="col-6 col-md-3">
-        <div class="summary-card sc-planned">
-            <div class="sc-icon"><i class="fas fa-clock"></i></div>
-            <div class="sc-num" id="sumPlanned">-</div>
-            <div class="sc-label">วางแผนวันนี้</div>
-        </div>
+<!-- ================= EMPLOYEE OVERVIEW ================= -->
+<div class="card mb-4" id="empOverviewCard" style="<?= $view==='employee'?'display:none;':'' ?>">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid #eee;">
+        <span class="fw-bold" style="font-size:0.92rem;">
+            <i class="fas fa-users me-2 text-primary"></i>พนักงาน
+            <span class="badge bg-primary ms-1" style="font-size:0.72rem;"><?= count($empJobCounts) ?></span>
+        </span>
+        <span class="text-muted" style="font-size:0.75rem;">กดเพื่อดูงานรายคน</span>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="summary-card sc-active">
-            <div class="sc-icon"><i class="fas fa-bolt"></i></div>
-            <div class="sc-num" id="sumActive">-</div>
-            <div class="sc-label">กำลังดำเนินการ</div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="summary-card sc-completed">
-            <div class="sc-icon"><i class="fas fa-check-circle"></i></div>
-            <div class="sc-num" id="sumCompleted">-</div>
-            <div class="sc-label">เสร็จวันนี้</div>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="summary-card sc-total">
-            <div class="sc-icon"><i class="fas fa-layer-group"></i></div>
-            <div class="sc-num" id="sumTotal">-</div>
-            <div class="sc-label">งานทั้งหมดในระบบ</div>
+    <div class="card-body py-3">
+        <div class="emp-grid">
+            <?php
+            $colors = ['#3b82f6','#16a34a','#d97706','#8b5cf6','#ec4899','#06b6d4','#f43f5e','#10b981','#6366f1','#f59e0b'];
+            foreach ($empJobCounts as $i => $emp):
+                $active = (int)$emp['active_count'];
+                $planned = (int)$emp['planned_count'];
+                $total = (int)$emp['total_count'];
+                $initial = mb_substr($emp['full_name'], 0, 1);
+                $bgColor = $colors[$i % count($colors)];
+                $tileClass = $active > 0 ? 'has-active' : ($planned > 0 ? 'has-planned' : 'has-none');
+            ?>
+            <a class="emp-tile <?= $tileClass ?>" href="#" onclick="goToEmployee('<?= htmlspecialchars($emp['full_name'], ENT_QUOTES) ?>'); return false;">
+                <div class="emp-avatar" style="background:<?= $bgColor ?>;"><?= $initial ?></div>
+                <div class="emp-tile-info">
+                    <div class="emp-tile-name"><?= htmlspecialchars($emp['full_name']) ?></div>
+                    <div class="emp-tile-badges">
+                        <?php if ($active > 0): ?>
+                            <span class="badge bg-success"><?= $active ?> Active</span>
+                        <?php endif; ?>
+                        <?php if ($planned > 0): ?>
+                            <span class="badge bg-warning text-dark"><?= $planned ?> Planned</span>
+                        <?php endif; ?>
+                        <?php if ($total === 0): ?>
+                            <span class="badge bg-light text-muted">ว่าง</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <i class="fas fa-chevron-right emp-tile-arrow"></i>
+            </a>
+            <?php endforeach; ?>
         </div>
     </div>
 </div>
@@ -644,10 +697,15 @@ function switchView(view) {
     const isToday = view === 'today';
     document.getElementById('datePickerGroup').style.display = isToday ? '' : 'none';
     document.getElementById('addWorkCard').style.display = isToday ? '' : 'none';
-    document.getElementById('summaryCards').style.display = isToday ? '' : 'none';
-    document.getElementById('datePickerGroup').style.display = isToday ? '' : 'none';
+    document.getElementById('empOverviewCard').style.display = isToday ? '' : 'none';
     history.replaceState(null, '', 'planning.php?view=' + view);
     refreshTable();
+}
+
+function goToEmployee(name) {
+    switchView('employee');
+    document.getElementById('filterSearch').value = name;
+    debounceRefresh();
 }
 
 // =============================================
@@ -688,9 +746,6 @@ function refreshTable() {
     .then(data => {
         if (!data.ok) { showToast(data.msg || 'โหลดข้อมูลไม่สำเร็จ', 'error'); return; }
 
-        // Update summary cards
-        updateSummary(data.summary);
-
         // Update result count
         document.getElementById('resultCount').textContent = data.count + ' งาน';
 
@@ -705,22 +760,6 @@ function refreshTable() {
         console.error(err);
         document.getElementById('tableArea').innerHTML = '<div class="alert alert-danger"><i class="fas fa-exclamation-triangle me-2"></i>โหลดข้อมูลไม่สำเร็จ</div>';
     });
-}
-
-function updateSummary(s) {
-    animateNumber('sumPlanned', s.today_planned);
-    animateNumber('sumActive', s.today_active);
-    animateNumber('sumCompleted', s.completed_today);
-    animateNumber('sumTotal', s.total_planned + s.total_active);
-}
-
-function animateNumber(id, target) {
-    const el = document.getElementById(id);
-    const current = parseInt(el.textContent) || 0;
-    if (current === target) return;
-    el.textContent = target;
-    el.style.transform = 'scale(1.2)';
-    setTimeout(() => { el.style.transform = 'scale(1)'; el.style.transition = 'transform 0.3s'; }, 50);
 }
 
 // =============================================
