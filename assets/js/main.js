@@ -1,3 +1,9 @@
+// ========== CSRF Token Helper ==========
+function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+}
+
 // ========== Notification System ==========
 function getNotifIcon(type) {
     const icons = {
@@ -59,6 +65,7 @@ function loadNotifications() {
 function markRead(id) {
     const formData = new FormData();
     formData.append('id', id);
+    formData.append('csrf_token', getCsrfToken());
     fetch((typeof BASE_URL !== 'undefined' ? BASE_URL : '') + '/notifications/mark_read.php', { method: 'POST', body: formData })
         .then(() => loadNotifications());
 }
@@ -67,6 +74,7 @@ function notifClick(id, type, workId) {
     const base = (typeof BASE_URL !== 'undefined' ? BASE_URL : '');
     const formData = new FormData();
     formData.append('id', id);
+    formData.append('csrf_token', getCsrfToken());
     fetch(base + '/notifications/mark_read.php', { method: 'POST', body: formData })
         .then(() => {
             if (type === 'completed' && workId > 0) {
@@ -80,7 +88,9 @@ function notifClick(id, type, workId) {
 }
 
 function markAllRead() {
-    fetch((typeof BASE_URL !== 'undefined' ? BASE_URL : '') + '/notifications/mark_all_read.php', { method: 'POST' })
+    const formData = new FormData();
+    formData.append('csrf_token', getCsrfToken());
+    fetch((typeof BASE_URL !== 'undefined' ? BASE_URL : '') + '/notifications/mark_all_read.php', { method: 'POST', body: formData })
         .then(() => loadNotifications());
 }
 

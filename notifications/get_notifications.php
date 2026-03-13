@@ -1,39 +1,26 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
 session_start();
-require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../core/JsonResponse.php';
+require_once __DIR__ . '/../repositories/NotificationRepository.php';
 
-$emp_id = $_SESSION['emp_id'] ?? null;
-$role   = $_SESSION['role'] ?? '';
+header('Content-Type: application/json; charset=utf-8');
 
-// admin/super_admin เห็นทุก notification, employee เห็นเฉพาะของตัวเอง
-if (in_array($role, ['admin','super_admin'])) {
-    $result = $conn->query("
-        SELECT id, emp_id, work_id, type, title, message, is_read, created_at
-        FROM notifications
-        WHERE deleted_at IS NULL
-        ORDER BY created_at DESC
-        LIMIT 50
-    ");
-} elseif ($emp_id) {
-    $stmt = $conn->prepare("
-        SELECT id, emp_id, work_id, type, title, message, is_read, created_at
-        FROM notifications
-        WHERE emp_id = ? AND deleted_at IS NULL
-        ORDER BY created_at DESC
-        LIMIT 50
-    ");
-    $stmt->bind_param("s", $emp_id);
-    $stmt->execute();
-    $result = $stmt->get_result();
-} else {
+if (empty($_SESSION['username'])) {
     echo json_encode([]);
     exit;
 }
 
-$notifications = [];
-while ($row = $result->fetch_assoc()) {
-    $notifications[] = $row;
+$repo  = new NotificationRepository();
+$role  = $_SESSION['role'] ?? '';
+$empId = $_SESSION['emp_id'] ?? null;
+
+if (in_array($role, ['admin', 'super_admin'])) {
+    $notifications = $repo->getForAdmin(50);
+} elseif ($empId) {
+    $notifications = $repo->getForEmployee($empId, 50);
+} else {
+    $notifications = [];
 }
 
 echo json_encode($notifications, JSON_UNESCAPED_UNICODE);

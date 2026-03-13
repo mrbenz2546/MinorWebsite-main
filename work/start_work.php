@@ -1,20 +1,27 @@
 <?php
+ob_start(); // บัฟเฟอร์ output เพื่อป้องกัน warning/notice ก่อน JSON
 session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin','employee']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../core/Database.php';
+require_once __DIR__ . '/../repositories/WorkRepository.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
+require_once __DIR__ . '/../repositories/NotificationRepository.php';
 
 $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH'])
        || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
        || !empty($_FILES['checkin_photo']);
 
-$work_id = $_POST['work_id'] ?? '';
+verifyCsrf();
+$work_id = (int)($_POST['work_id'] ?? 0);
 
 if ($isAjax) {
+    ob_clean(); // ล้าง warning ออกก่อนส่ง JSON
     header('Content-Type: application/json; charset=utf-8');
 }
 
-if (empty($work_id)) {
+if ($work_id <= 0) {
     if ($isAjax) { echo json_encode(['ok' => false, 'msg' => 'ไม่พบรหัสงาน']); exit; }
     die('ไม่พบรหัสงาน');
 }
@@ -25,7 +32,6 @@ if (!empty($_FILES['checkin_photo']) && $_FILES['checkin_photo']['error'] === UP
     $uploadDir = __DIR__ . '/../uploads/checkin/';
     if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
 
-    // Validate file type
     $allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
     $finfo = new finfo(FILEINFO_MIME_TYPE);
     $mimeType = $finfo->file($_FILES['checkin_photo']['tmp_name']);
@@ -35,7 +41,6 @@ if (!empty($_FILES['checkin_photo']) && $_FILES['checkin_photo']['error'] === UP
         die('ไฟล์ไม่ถูกต้อง');
     }
 
-    // Validate file size (max 10MB)
     if ($_FILES['checkin_photo']['size'] > 10 * 1024 * 1024) {
         if ($isAjax) { echo json_encode(['ok' => false, 'msg' => 'ไฟล์ใหญ่เกิน 10MB']); exit; }
         die('ไฟล์ใหญ่เกินไป');
@@ -56,39 +61,38 @@ if (!empty($_FILES['checkin_photo']) && $_FILES['checkin_photo']['error'] === UP
 }
 
 // STEP 1 : เปลี่ยนสถานะ planned → active + บันทึกเวลาเช็คอินจริง + รูป
+$db = Database::getInstance();
 if ($photoFileName) {
-    $stmt = $conn->prepare("UPDATE work SET status = 'active', start_time = NOW(), checkin_photo = ? WHERE id = ? AND status = 'planned'");
-    $stmt->bind_param("si", $photoFileName, $work_id);
+    $affected = $db->execute(
+        "UPDATE work SET status = 'active', start_time = NOW(), checkin_photo = ? WHERE id = ? AND status = 'planned'",
+        "si", [$photoFileName, $work_id]
+    );
 } else {
-    $stmt = $conn->prepare("UPDATE work SET status = 'active', start_time = NOW() WHERE id = ? AND status = 'planned'");
-    $stmt->bind_param("i", $work_id);
+    $affected = $db->execute(
+        "UPDATE work SET status = 'active', start_time = NOW() WHERE id = ? AND status = 'planned'",
+        "i", [$work_id]
+    );
 }
-$stmt->execute();
 
-if ($stmt->affected_rows > 0) {
-    // ดึงข้อมูลงาน
-    $q = $conn->prepare("SELECT emp_id, place_name FROM work WHERE id = ?");
-    $q->bind_param("i", $work_id);
-    $q->execute();
-    $data = $q->get_result()->fetch_assoc();
+if ($affected > 0) {
+    $workRepo  = new WorkRepository();
+    $empRepo   = new EmployeeRepository();
+    $notifRepo = new NotificationRepository();
+
+    $data = $db->fetchOne("SELECT emp_id, place_name FROM work WHERE id = ?", "i", [$work_id]);
 
     if ($data) {
-        // STEP 2 : อัปเดตสถานะพนักงาน ว่าง → ไม่ว่าง
-        $upd = $conn->prepare("UPDATE employee_info SET work_status = 'ไม่ว่าง', activity_status = 'ทำงาน' WHERE emp_id = ?");
-        $upd->bind_param("s", $data['emp_id']);
-        $upd->execute();
+        // STEP 2 : อัปเดตสถานะพนักงาน
+        $empRepo->setWorking($data['emp_id']);
 
-        // STEP 3 : สร้าง Notification (type: started)
-        $notifType  = 'started';
-        $notifTitle = 'เช็คอิน - เริ่มงาน';
-        $notifMsg   = "พนักงาน (" . $data['emp_id'] . ") เช็คอินเริ่มงานที่ สาขา " . $data['place_name'];
-
-        $n = $conn->prepare("
-            INSERT INTO notifications (emp_id, work_id, type, title, message, is_read, created_at)
-            VALUES (?, ?, ?, ?, ?, 0, NOW())
-        ");
-        $n->bind_param("sisss", $data['emp_id'], $work_id, $notifType, $notifTitle, $notifMsg);
-        $n->execute();
+        // STEP 3 : สร้าง Notification
+        $notifRepo->create([
+            'emp_id'  => $data['emp_id'],
+            'work_id' => $work_id,
+            'type'    => 'started',
+            'title'   => 'เช็คอิน - เริ่มงาน',
+            'message' => "พนักงาน (" . $data['emp_id'] . ") เช็คอินเริ่มงานที่ สาขา " . $data['place_name'],
+        ]);
     }
 
     if ($isAjax) {

@@ -3,17 +3,17 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireLogin();
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
 
 $emp_id = $_SESSION['emp_id'] ?? '';
 if (!$emp_id || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../employee_index.php");
     exit;
 }
+verifyCsrf();
 
-$stmt = $conn->prepare("SELECT * FROM employee_info WHERE emp_id = ?");
-$stmt->bind_param("s", $emp_id);
-$stmt->execute();
-$emp = $stmt->get_result()->fetch_assoc();
+$empRepo = new EmployeeRepository();
+$emp = $empRepo->findById($emp_id);
 
 if (!$emp) {
     header("Location: ../employee_index.php");
@@ -35,9 +35,12 @@ if (isset($_FILES['profile_img']) && $_FILES['profile_img']['error'] === UPLOAD_
     }
 }
 
-$stmt = $conn->prepare("UPDATE employee_info SET full_name=?, line_id=?, phone_number=?, profile_img=? WHERE emp_id=?");
-$stmt->bind_param("sssss", $full_name, $line_id, $phone_number, $profile_img, $emp_id);
-$stmt->execute();
+$empRepo->update($emp_id, [
+    'full_name'    => $full_name,
+    'line_id'      => $line_id,
+    'phone_number' => $phone_number,
+    'profile_img'  => $profile_img,
+]);
 
 header("Location: ../employee_index.php?saved=1");
 exit;

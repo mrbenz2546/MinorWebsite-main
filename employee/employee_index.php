@@ -3,24 +3,16 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
 
-// ดึงพนักงานทั้งหมด
-$employees = $conn->query("SELECT * FROM employee_info ORDER BY emp_id");
+$empRepo = new EmployeeRepository();
+$employees = $empRepo->findAll();
+
+$pageTitle = 'รายชื่อพนักงาน';
+$pageCss = [];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>รายชื่อพนักงาน | IT Support</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-</head>
-<body>
-
-<div class="sticky-top">
-<?php include __DIR__ . '/../layout/navbar.php'; ?>
-</div>
 
 <main class="container py-4">
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -41,7 +33,7 @@ $employees = $conn->query("SELECT * FROM employee_info ORDER BY emp_id");
         </tr>
     </thead>
     <tbody>
-    <?php while ($e = $employees->fetch_assoc()): ?>
+    <?php foreach ($employees as $e): ?>
     <tr>
         <td class="text-center">
             <?php if (!empty($e['profile_img']) && file_exists(__DIR__ . '/../uploads/' . $e['profile_img'])): ?>
@@ -61,15 +53,16 @@ $employees = $conn->query("SELECT * FROM employee_info ORDER BY emp_id");
         </td>
         <td>
             <a href="edit_employee.php?id=<?= urlencode($e['emp_id']) ?>" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i></a>
-            <a href="../delete_data.php?id=<?= urlencode($e['emp_id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('ยืนยันลบ?')"><i class="fas fa-trash"></i></a>
+            <form action="delete_data.php" method="POST" style="display:inline;" onsubmit="return confirm('ยืนยันลบ?')">
+                <?= csrfField() ?>
+                <input type="hidden" name="id" value="<?= htmlspecialchars($e['emp_id']) ?>">
+                <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+            </form>
         </td>
     </tr>
-    <?php endwhile; ?>
+    <?php endforeach; ?>
     </tbody>
 </table>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/js/main.js"></script>
-</body>
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

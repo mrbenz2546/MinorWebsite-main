@@ -3,35 +3,17 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/HistoryRepository.php';
 
 $search = $_GET['search'] ?? '';
-$where = '';
-if ($search !== '') {
-    $s = $conn->real_escape_string($search);
-    $where = "WHERE h.place_name LIKE '%$s%' OR h.full_name LIKE '%$s%'";
-}
+$histRepo = new HistoryRepository();
+$historyArr = $histRepo->search($search);
 
-$history = $conn->query("
-    SELECT h.*
-    FROM history h
-    $where
-    ORDER BY h.end_time DESC
-");
+$pageTitle = 'ประวัติงาน';
+$pageCss = [];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>ประวัติงาน</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-</head>
-<body>
-
-<div class="sticky-top">
-<?php include __DIR__ . '/../layout/navbar.php'; ?>
-</div>
 
 <main class="container py-4">
 <h4><i class="fas fa-history"></i> ประวัติงาน</h4>
@@ -67,7 +49,7 @@ $history = $conn->query("
         </tr>
     </thead>
     <tbody>
-    <?php $i=1; while ($row = $history->fetch_assoc()): ?>
+    <?php $i=1; foreach ($historyArr as $row): ?>
     <tr>
         <td><?= $i++ ?></td>
         <td><?= htmlspecialchars($row['emp_id'] ?? '-') ?></td>
@@ -80,11 +62,9 @@ $history = $conn->query("
         <td><?= $row['end_time'] ?></td>
         <td><a href="history_detail.php?id=<?= $row['id'] ?>" class="btn btn-sm btn-info"><i class="fas fa-eye"></i> ดู</a></td>
     </tr>
-    <?php endwhile; ?>
+    <?php endforeach; ?>
     </tbody>
 </table>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../assets/js/main.js"></script>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

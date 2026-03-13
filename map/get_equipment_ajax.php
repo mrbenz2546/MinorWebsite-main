@@ -2,7 +2,9 @@
 session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin','employee']);
-require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../core/Database.php';
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../repositories/MapRepository.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -12,24 +14,17 @@ if ($map_id <= 0) {
     exit;
 }
 
-// ดึงชื่อสาขา
-$storeName = '';
-$sq = $conn->prepare("SELECT place_name FROM map WHERE id = ?");
-$sq->bind_param("i", $map_id);
-$sq->execute();
-$sr = $sq->get_result()->fetch_assoc();
-if ($sr) $storeName = $sr['place_name'];
+$repo = new MapRepository();
+$map  = $repo->findById($map_id);
+$storeName = $map['place_name'] ?? '';
 
-// ดึงอุปกรณ์
-// ถ้ามี parameter all=1 จะดึงทุกสถานะ (สำหรับ admin CRUD)
+// ดึงอุปกรณ์ (filter by status optionally)
 $showAll = ($_GET['all'] ?? '') === '1';
+$db = Database::getInstance();
 $sql = "SELECT id, group_name, equipment_type, brand_model, serial_number, qty, status, note, sort_order
         FROM store_equipment WHERE map_id = ?" . ($showAll ? '' : " AND status = 'active'") . "
         ORDER BY group_name, sort_order, id";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i", $map_id);
-$stmt->execute();
-$rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$rows = $db->fetchAll($sql, "i", [$map_id]);
 
 // จัดกลุ่ม
 $groups = [];

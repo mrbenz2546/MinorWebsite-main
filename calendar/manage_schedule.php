@@ -3,58 +3,20 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
+require_once __DIR__ . '/../repositories/ScheduleRepository.php';
+
+$empRepo   = new EmployeeRepository();
+$schedRepo = new ScheduleRepository();
+
+$employees = $empRepo->findAll();
+$shifts    = $schedRepo->getShiftSettings();
+
+$pageTitle = 'จัดตารางงาน';
+$pageCss = ['manage-schedule.css'];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="th">
-
-<head>
-    <meta charset="UTF-8">
-    <title>จัดตารางงาน</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <style>
-        body {
-            font-family: sans-serif;
-            line-height: 1.6;
-        }
-
-        .form-box {
-            max-width: 400px;
-            margin: auto;
-            padding: 20px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-        }
-
-        select,
-        input,
-        button {
-            width: 100%;
-            padding: 10px;
-            margin: 10px 0;
-            display: block;
-        }
-
-        button {
-            background-color: #FF9800;
-            color: white;
-            border: none;
-            cursor: pointer;
-            font-weight: bold;
-        }
-
-        .btn-back {
-            display: inline-block;
-            margin-bottom: 20px;
-            text-decoration: none;
-            color: #666;
-        }
-    </style>
-</head>
-
-<body>
-
-    <?php require_once __DIR__ . '/../layout/navbar.php'; ?>
 
     <div class="container mt-4">
     <?php
@@ -67,17 +29,15 @@ require_once __DIR__ . '/../connect.php';
             <div class="form-box">
                 <h3>บันทึกวันหยุด/วันทำงานล่วงหน้า</h3>
                 <form action="save_schedule.php" method="POST">
+                    <?= csrfField() ?>
                     <input type="hidden" name="return_month" value="<?= $back_month ?>">
                     <input type="hidden" name="return_year" value="<?= $back_year ?>">
                     พนักงาน:
                     <select name="emp_id" required>
                         <option value="">-- เลือกพนักงาน --</option>
-                        <?php
-                        $res = $conn->query("SELECT emp_id, full_name FROM employee_info");
-                        while ($row = $res->fetch_assoc()) {
-                            echo "<option value='{$row['emp_id']}'>{$row['full_name']}</option>";
-                        }
-                        ?>
+                        <?php foreach ($employees as $row): ?>
+                            <option value="<?= htmlspecialchars($row['emp_id']) ?>"><?= htmlspecialchars($row['full_name']) ?></option>
+                        <?php endforeach; ?>
                     </select>
 
                     วันที่:
@@ -92,22 +52,16 @@ require_once __DIR__ . '/../connect.php';
                     สถานะวันนั้น:
                     <select name="shift_code" required>
                         <option value="">-- เลือกรหัสกะ --</option>
-                        <?php
-                        // ดึงเฉพาะรหัสกะมาแสดง
-                        $shifts = $conn->query("SELECT shift_code FROM shift_settings");
-                        while ($s = $shifts->fetch_assoc()) {
-                            echo "<option value='{$s['shift_code']}'>{$s['shift_code']}</option>";
-                        }
-                        ?>
+                        <?php foreach ($shifts as $s): ?>
+                            <option value="<?= htmlspecialchars($s['shift_code']) ?>"><?= htmlspecialchars($s['shift_code']) ?></option>
+                        <?php endforeach; ?>
                     </select>
 
                     <button type="submit">บันทึกลงปฏิทิน</button>
 
-                    
+
                 </form>
             </div>
     </div>
 
-</body>
-
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

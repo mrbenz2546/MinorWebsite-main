@@ -1,0 +1,74 @@
+body { background: #f0f2f5; }
+.hero-section {
+    background: linear-gradient(135deg, #1e3a5f, #2c5f8a);
+    color: #fff;
+    padding: 32px 24px 24px;
+    text-align: center;
+}
+.hero-section .avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.4);
+    object-fit: cover;
+    margin-bottom: 12px;
+}
+.hero-section .avatar-placeholder {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.4);
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.15);
+    margin-bottom: 12px;
+}
+.hero-section h4 { margin: 0; font-weight: 700; }
+.hero-section .emp-code { opacity: 0.7; font-size: 0.9rem; }
+
+.content-area { max-width: 600px; margin: 0 auto; padding: 0 16px 24px; }
+
+.summary-row { display: flex; gap: 12px; margin-bottom: 20px; }
+.summary-box {
+    flex: 1; background: #fff; border-radius: 14px; padding: 18px 14px;
+    text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.summary-box .num {
+    font-size: 2.2rem; font-weight: 800; line-height: 1;
+}
+.summary-box .label { font-size: 0.78rem; color: #888; margin-top: 4px; font-weight: 600; }
+
+.stat-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); color: inherit; }
+.stat-card .icon-box {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; color: #fff; flex-shrink: 0;
+}
+.stat-card .info { flex: 1; }
+.stat-card .info h6 { margin: 0; font-weight: 700; font-size: 0.95rem; color: #333; }
+.stat-card .info .desc { font-size: 0.8rem; color: #999; }
+.stat-card .badge-count {
+    font-size: 1.5rem; font-weight: 800; min-width: 40px; text-align: center;
+}
+
+.quick-links { display: flex; gap: 10px; margin-top: 20px; }
+.quick-link {
+    flex: 1; background: #fff; border-radius: 12px; padding: 16px 12px;
+    text-align: center; text-decoration: none; color: #555;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    transition: transform 0.15s;
+}
+.quick-link:hover { transform: translateY(-2px); color: #333; }
+.quick-link i { font-size: 1.4rem; display: block; margin-bottom: 6px; }
+.quick-link span { font-size: 0.8rem; font-weight: 600; }

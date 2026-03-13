@@ -1,0 +1,3 @@
+.plan-num { font-size: 1.4rem; font-weight: 800; display: inline-block; min-width: 28px; text-align: center; }
+.emp-table-updated { animation: fadeGlow 0.5s ease; }
+@keyframes fadeGlow { 0% { background: rgba(19, 82, 163, 0.06); } 100% { background: transparent; } }

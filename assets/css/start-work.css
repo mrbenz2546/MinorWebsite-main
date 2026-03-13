@@ -1,0 +1,20 @@
+.emp-navbar { background: linear-gradient(135deg, #1e3a5f, #2c5f8a); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+.emp-navbar .nav-left { font-weight: 700; color: #fff; }
+.emp-navbar .nav-left small { font-weight: 400; display: block; font-size: 0.85rem; opacity: 0.8; }
+.emp-navbar .nav-right a { color: rgba(255,255,255,0.85); text-decoration: none; margin-left: 16px; transition: color 0.2s; }
+.emp-navbar .nav-right a:hover { color: #fff; }
+.work-card { border-radius: 12px; border: 1px solid #e0e0e0; margin-bottom: 16px; overflow: hidden; }
+.work-card .card-header { font-weight: 600; }
+.device-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.8rem; margin: 2px; }
+.device-spare { background: #d4edda; color: #155724; }
+.device-replace { background: #fff3cd; color: #856404; }
+.device-return { background: #f8d7da; color: #721c24; }
+.time-display { font-size: 1.4rem; font-weight: 700; color: #333; }
+.section-title { font-size: 1.1rem; font-weight: 700; padding: 12px 0; border-bottom: 2px solid #f5c518; margin-bottom: 16px; }
+.contact-box { background: #f0f7ff; padding: 10px 14px; border-radius: 8px; border-left: 3px solid #3b82f6; margin-bottom: 8px; }
+.contact-box a { text-decoration: none; }
+.info-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.admin-note { background: #fffbeb; border: 1px solid #f6ad55; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; font-size: 0.88rem; }
+.admin-note .note-label { font-weight: 700; color: #c05621; font-size: 0.8rem; }
+.priority-critical { border-left: 4px solid #e53e3e !important; }
+.priority-high { border-left: 4px solid #ed8936 !important; }

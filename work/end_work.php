@@ -3,39 +3,25 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/WorkRepository.php';
 
-$work_id = $_GET['work_id'] ?? '';
-if (empty($work_id)) {
+$work_id = (int)($_GET['work_id'] ?? 0);
+if ($work_id <= 0) {
     die('ไม่พบรหัสงาน');
 }
 
-$stmt = $conn->prepare("
-    SELECT w.*, ei.full_name
-    FROM work w
-    JOIN employee_info ei ON w.emp_id = ei.emp_id
-    WHERE w.id = ? AND w.status = 'active'
-");
-$stmt->bind_param("i", $work_id);
-$stmt->execute();
-$job = $stmt->get_result()->fetch_assoc();
+$workRepo = new WorkRepository();
+$job = $workRepo->findById($work_id);
 
-if (!$job) {
+if (!$job || $job['status'] !== 'active') {
     die('ไม่พบงานนี้หรืองานถูกปิดแล้ว');
 }
-?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>ปิดงาน #<?= $work_id ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css">
-</head>
-<body>
 
-<div class="sticky-top">
-<?php include __DIR__ . '/../layout/navbar.php'; ?>
-</div>
+$pageTitle = "ปิดงาน #$work_id";
+$pageCss = [];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
+?>
 
 <main class="container py-4">
 <h4>ปิดงาน</h4>
@@ -47,6 +33,7 @@ if (!$job) {
         <p><strong>เริ่ม:</strong> <?= $job['start_time'] ?></p>
         <p><strong>รายละเอียด:</strong> <?= htmlspecialchars($job['job_detail'] ?? '-') ?></p>
         <form method="post" action="end_work_save.php">
+            <?= csrfField() ?>
             <input type="hidden" name="work_id" value="<?= $job['id'] ?>">
             <input type="hidden" name="end_time" value="<?= date('Y-m-d H:i:s') ?>">
             <button class="btn btn-danger" onclick="return confirm('ยืนยันปิดงาน?')">ยืนยันปิดงาน</button>
@@ -55,6 +42,5 @@ if (!$job) {
     </div>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

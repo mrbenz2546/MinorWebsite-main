@@ -3,16 +3,15 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin', 'super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
 
+$empRepo = new EmployeeRepository();
 $username = $_SESSION['username'] ?? '';
 $message = '';
 $msgType = 'success';
 
 // ดึงข้อมูลบัญชี admin
-$stmt = $conn->prepare("SELECT * FROM account WHERE username = ?");
-$stmt->bind_param("s", $username);
-$stmt->execute();
-$account = $stmt->get_result()->fetch_assoc();
+$account = $empRepo->findAccountByUsername($username);
 
 if (!$account) {
     die('ไม่พบข้อมูลบัญชี');
@@ -20,6 +19,7 @@ if (!$account) {
 
 // บันทึกการแก้ไข
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verifyCsrf();
     $new_email = trim($_POST['email'] ?? '');
     $new_username = trim($_POST['username'] ?? '');
     $new_password = trim($_POST['new_password'] ?? '');
@@ -30,17 +30,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msgType = 'danger';
     } else {
         // เช็ค username ซ้ำ (ยกเว้นตัวเอง)
-        $chk = $conn->prepare("SELECT id FROM account WHERE username = ? AND id != ?");
-        $chk->bind_param("si", $new_username, $account['id']);
-        $chk->execute();
-        if ($chk->get_result()->num_rows > 0) {
+        if ($empRepo->usernameExistsExcept($new_username, $account['id'])) {
             $message = 'Username นี้มีผู้ใช้แล้ว';
             $msgType = 'danger';
         } else {
             // อัปเดต username, email
-            $stmt = $conn->prepare("UPDATE account SET username=?, email=? WHERE id=?");
-            $stmt->bind_param("ssi", $new_username, $new_email, $account['id']);
-            $stmt->execute();
+            $empRepo->updateAccount($account['id'], [
+                'username' => $new_username,
+                'email'    => $new_email,
+            ]);
 
             // เปลี่ยนรหัสผ่าน (ถ้ากรอก)
             if (!empty($new_password)) {
@@ -49,9 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $msgType = 'danger';
                 } else {
                     $hashed = password_hash($new_password, PASSWORD_DEFAULT);
-                    $stmt = $conn->prepare("UPDATE account SET password=? WHERE id=?");
-                    $stmt->bind_param("si", $hashed, $account['id']);
-                    $stmt->execute();
+                    $empRepo->updateAccountPassword($account['id'], $hashed);
                     $message = 'บันทึกสำเร็จ (เปลี่ยนรหัสผ่านแล้ว)';
                 }
             }
@@ -64,28 +60,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username'] = $new_username;
 
             // Refresh ข้อมูล
-            $stmt = $conn->prepare("SELECT * FROM account WHERE id = ?");
-            $stmt->bind_param("i", $account['id']);
-            $stmt->execute();
-            $account = $stmt->get_result()->fetch_assoc();
+            $account = $empRepo->findAccountByUsername($new_username);
         }
     }
 }
-?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>โปรไฟล์ Admin | IT Support</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-</head>
-<body>
 
-<div class="sticky-top">
-<?php include __DIR__ . '/../layout/navbar.php'; ?>
-</div>
+$pageTitle = 'โปรไฟล์ Admin';
+$pageCss = [];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
+?>
 
 <main class="container py-4 d-flex flex-column align-items-center">
 <h4><i class="fas fa-user-shield"></i> โปรไฟล์ Admin</h4>
@@ -106,6 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <form method="POST">
+            <?= csrfField() ?>
             <div class="mb-3">
                 <label class="form-label fw-bold">Username</label>
                 <input type="text" name="username" class="form-control" value="<?= htmlspecialchars($account['username']) ?>" required>
@@ -131,6 +116,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

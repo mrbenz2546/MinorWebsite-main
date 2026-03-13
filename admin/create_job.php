@@ -1,29 +1,26 @@
 <?php
 session_start();
-include '../auth_guard.php';
+require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
-include '../connect.php';
+require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
 
-$employees = $conn->query("SELECT emp_id, full_name FROM employee_info ORDER BY emp_id");
+$empRepo = new EmployeeRepository();
+$employees = $empRepo->findAll();
+
+$pageTitle = 'สร้างงานบริการ';
+$pageCss = [];
+$pageJs  = ['create-job.js'];
+$extraHead = '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" /><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>';
+require_once __DIR__ . '/../layout/header.php';
 ?>
-
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>สร้างงานบริการ</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-</head>
-<body>
 
 <div class="container py-4">
 <h2><i class="fas fa-plus-circle"></i> สร้างงานบริการ (JOB)</h2>
 <hr>
 
 <form method="POST" action="save_job.php">
+    <?= csrfField() ?>
     <div class="row g-3">
         <div class="col-md-6">
             <label class="form-label">ชื่องาน / สถานที่</label>
@@ -33,11 +30,11 @@ $employees = $conn->query("SELECT emp_id, full_name FROM employee_info ORDER BY 
             <label class="form-label">เลือกพนักงาน</label>
             <select name="emp_id" class="form-select" required>
                 <option value="">-- เลือกพนักงาน --</option>
-                <?php while($e = $employees->fetch_assoc()) { ?>
+                <?php foreach ($employees as $e): ?>
                     <option value="<?= htmlspecialchars($e['emp_id']) ?>">
                         <?= htmlspecialchars($e['full_name']) ?> (<?= $e['emp_id'] ?>)
                     </option>
-                <?php } ?>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="col-md-3">
@@ -60,23 +57,4 @@ $employees = $conn->query("SELECT emp_id, full_name FROM employee_info ORDER BY 
 </form>
 </div>
 
-<script>
-const map = L.map('map').setView([13.7563, 100.5018], 10);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
-let marker = null;
-
-map.on('click', function(e) {
-    const lat = e.latlng.lat;
-    const lng = e.latlng.lng;
-
-    document.getElementById('lat').value = lat;
-    document.getElementById('lng').value = lng;
-
-    if (marker) map.removeLayer(marker);
-    marker = L.marker([lat, lng]).addTo(map);
-});
-</script>
-
-</body>
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

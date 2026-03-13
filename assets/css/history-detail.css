@@ -1,0 +1,10 @@
+.detail-table th { background: #f5f5f5; width: 200px; vertical-align: top; }
+.detail-table td { vertical-align: top; }
+.photo-gallery { display: flex; flex-wrap: wrap; gap: 12px; }
+.photo-gallery img { width: 150px; height: 150px; object-fit: cover; border-radius: 8px; border: 2px solid #dee2e6; cursor: pointer; transition: transform 0.2s; }
+.photo-gallery img:hover { transform: scale(1.05); }
+.section-title { font-weight: 700; font-size: 1rem; color: #333; border-left: 4px solid #0d6efd; padding-left: 10px; margin: 20px 0 12px; }
+.device-spare { color: #155724; }
+.device-replace { color: #856404; }
+.device-return { color: #721c24; }
+.modal-img { max-width: 100%; max-height: 80vh; }

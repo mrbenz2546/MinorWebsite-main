@@ -1,9 +1,14 @@
 <?php
 session_start();
-include '../auth_guard.php';
+require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
-include '../connect.php';
+require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../core/Database.php';
+require_once __DIR__ . '/../repositories/MapRepository.php';
+require_once __DIR__ . '/../repositories/WorkRepository.php';
+require_once __DIR__ . '/../repositories/NotificationRepository.php';
 
+verifyCsrf();
 $job_name   = $_POST['job_name'] ?? '';
 $emp_id     = $_POST['emp_id'] ?? '';
 $lat        = $_POST['latitude'] ?? '';
@@ -13,50 +18,52 @@ if (empty($job_name) || empty($emp_id)) {
     die('ข้อมูลไม่ครบ');
 }
 
+$db       = Database::getInstance();
+$mapRepo  = new MapRepository();
+$workRepo = new WorkRepository();
+$notifRepo = new NotificationRepository();
+
 // หาหรือสร้าง map record
 $map_id = 0;
 if ($lat !== '' && $lng !== '') {
-    // ตรวจสอบว่ามี map ที่ place_name ตรงกันหรือไม่
-    $chk = $conn->prepare("SELECT id FROM map WHERE place_name = ?");
-    $chk->bind_param("s", $job_name);
-    $chk->execute();
-    $existing = $chk->get_result()->fetch_assoc();
+    $existing = $db->fetchOne("SELECT id FROM map WHERE place_name = ?", "s", [$job_name]);
 
     if ($existing) {
         $map_id = $existing['id'];
     } else {
         $google_link = "https://www.google.com/maps?q=$lat,$lng";
-        $ins = $conn->prepare("INSERT INTO map (place_name, lat, lng, google_map_link) VALUES (?, ?, ?, ?)");
-        $ins->bind_param("ssss", $job_name, $lat, $lng, $google_link);
-        $ins->execute();
-        $map_id = $conn->insert_id;
+        $map_id = $mapRepo->create([
+            'place_name'      => $job_name,
+            'lat'             => (float)$lat,
+            'lng'             => (float)$lng,
+            'google_map_link' => $google_link,
+            'contact_name'    => '',
+            'contact_phone'   => '',
+        ]);
     }
 }
 
 // สร้างงานใน work table
-$start_time = date('Y-m-d H:i:s');
-$status = 'planned';
-
-$stmt = $conn->prepare("
-    INSERT INTO work (emp_id, map_id, place_name, job_detail, start_time, status)
-    VALUES (?, ?, ?, ?, ?, ?)
-");
-$stmt->bind_param("sissss", $emp_id, $map_id, $job_name, $job_name, $start_time, $status);
-$stmt->execute();
-
-$work_id = $conn->insert_id;
+$work_id = $workRepo->create([
+    'emp_id'     => $emp_id,
+    'map_id'     => $map_id,
+    'place_name' => $job_name,
+    'job_detail' => $job_name,
+    'priority'   => 'normal',
+    'category'   => '',
+    'note'       => '',
+    'start_time' => date('Y-m-d H:i:s'),
+    'status'     => 'planned',
+]);
 
 // สร้าง Notification
-$notifTitle = 'มอบหมายงานใหม่';
-$notifMsg   = "ได้รับงานที่ $job_name";
-$notifType  = 'assigned';
-
-$n = $conn->prepare("
-    INSERT INTO notifications (emp_id, work_id, type, title, message, is_read, created_at)
-    VALUES (?, ?, ?, ?, ?, 0, NOW())
-");
-$n->bind_param("sisss", $emp_id, $work_id, $notifType, $notifTitle, $notifMsg);
-$n->execute();
+$notifRepo->create([
+    'emp_id'  => $emp_id,
+    'work_id' => $work_id,
+    'type'    => 'assigned',
+    'title'   => 'มอบหมายงานใหม่',
+    'message' => "ได้รับงานที่ $job_name",
+]);
 
 header("Location: dashboard.php");
 exit;

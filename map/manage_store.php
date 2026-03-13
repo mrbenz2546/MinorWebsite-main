@@ -1,52 +1,20 @@
 <?php
+// ========== จัดการสถานที่ ==========
 session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin', 'super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/MapRepository.php';
 
-$stores = $conn->query("SELECT * FROM map ORDER BY id");
-$totalStores = $stores ? $stores->num_rows : 0;
+$mapRepo = new MapRepository();
+$storesArr = $mapRepo->findAll('id');
+$totalStores = count($storesArr);
+
+$pageTitle = 'จัดการสถานที่';
+$pageCss   = ['manage-store.css'];
+$pageJs    = ['manage-store.js'];
+require_once __DIR__ . '/../layout/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>จัดการสถานที่ | IT Support</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <style>
-        .store-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .store-header h4 {
-            margin: 0;
-        }
-        .badge-count {
-            font-size: 0.85rem;
-            vertical-align: middle;
-        }
-        .btn-action {
-            padding: 4px 10px;
-            font-size: 0.85rem;
-        }
-        .link-cell {
-            max-width: 250px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .coord-cell {
-            font-family: 'Consolas', monospace;
-            font-size: 0.85rem;
-        }
-    </style>
-</head>
-<body>
-
-<?php require_once __DIR__ . '/../layout/navbar.php'; ?>
 
 <main class="container py-4">
 
@@ -84,7 +52,7 @@ $totalStores = $stores ? $stores->num_rows : 0;
                     </td></tr>
                 <?php else:
                     $no = 1;
-                    while ($s = $stores->fetch_assoc()):
+                    foreach ($storesArr as $s):
                 ?>
                     <tr data-id="<?= $s['id'] ?>">
                         <td class="text-center"><?= $no++ ?></td>
@@ -120,7 +88,7 @@ $totalStores = $stores ? $stores->num_rows : 0;
                             </button>
                         </td>
                     </tr>
-                <?php endwhile; endif; ?>
+                <?php endforeach; endif; ?>
                 </tbody>
             </table>
         </div>
@@ -189,93 +157,4 @@ $totalStores = $stores ? $stores->num_rows : 0;
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-const modal = new bootstrap.Modal(document.getElementById('storeModal'));
-
-// ========== เปิด Modal (เพิ่ม / แก้ไข) ==========
-function openModal(id, name, lat, lng, link, cName, cPhone) {
-    if (id) {
-        document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit me-2"></i>แก้ไขสถานที่';
-        document.getElementById('storeId').value = id;
-        document.getElementById('placeName').value = name || '';
-        document.getElementById('lat').value = lat || '';
-        document.getElementById('lng').value = lng || '';
-        document.getElementById('googleMapLink').value = link || '';
-        document.getElementById('contactName').value = cName || '';
-        document.getElementById('contactPhone').value = cPhone || '';
-    } else {
-        document.getElementById('modalTitle').innerHTML = '<i class="fas fa-map-marker-alt me-2"></i>เพิ่มสถานที่';
-        document.getElementById('storeId').value = '';
-        document.getElementById('placeName').value = '';
-        document.getElementById('lat').value = '';
-        document.getElementById('lng').value = '';
-        document.getElementById('googleMapLink').value = '';
-        document.getElementById('contactName').value = '';
-        document.getElementById('contactPhone').value = '';
-    }
-    modal.show();
-}
-
-// ========== วาง Google Maps URL → ดึง lat/lng อัตโนมัติ ==========
-document.getElementById('googleMapLink').addEventListener('input', function() {
-    const url = this.value;
-    // Pattern: @lat,lng | ?q=lat,lng | /place/lat,lng
-    let match = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-    if (!match) match = url.match(/[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-    if (!match) match = url.match(/\/(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-    if (match) {
-        document.getElementById('lat').value = match[1];
-        document.getElementById('lng').value = match[2];
-    }
-});
-
-// ========== บันทึก (เพิ่ม/แก้ไข) ==========
-function saveStore() {
-    const id   = document.getElementById('storeId').value;
-    const name = document.getElementById('placeName').value.trim();
-    const lat  = document.getElementById('lat').value;
-    const lng  = document.getElementById('lng').value;
-    const link = document.getElementById('googleMapLink').value.trim();
-    const cName  = document.getElementById('contactName').value.trim();
-    const cPhone = document.getElementById('contactPhone').value.trim();
-
-    if (!name) { alert('กรุณากรอกชื่อสถานที่'); return; }
-
-    const body = new URLSearchParams({ id, place_name: name, lat, lng, google_map_link: link, contact_name: cName, contact_phone: cPhone });
-
-    fetch('save_store_ajax.php', { method: 'POST', body })
-    .then(r => r.json())
-    .then(data => {
-        if (data.ok) {
-            modal.hide();
-            location.reload();
-        } else {
-            alert(data.msg || 'เกิดข้อผิดพลาด');
-        }
-    })
-    .catch(() => alert('เกิดข้อผิดพลาดในการเชื่อมต่อ'));
-}
-
-// ========== ลบ ==========
-function deleteStore(id, name) {
-    if (!confirm('ยืนยันลบสถานที่ "' + name + '" ?')) return;
-
-    fetch('delete_store_ajax.php', {
-        method: 'POST',
-        body: new URLSearchParams({ id })
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.ok) {
-            location.reload();
-        } else {
-            alert(data.msg || 'เกิดข้อผิดพลาด');
-        }
-    })
-    .catch(() => alert('เกิดข้อผิดพลาดในการเชื่อมต่อ'));
-}
-</script>
-
-</body>
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

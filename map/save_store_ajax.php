@@ -2,47 +2,38 @@
 session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin', 'super_admin']);
-require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../core/JsonResponse.php';
+require_once __DIR__ . '/../repositories/MapRepository.php';
 
-header('Content-Type: application/json; charset=utf-8');
+JsonResponse::requirePost();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(['ok' => false, 'msg' => 'Invalid method']);
-    exit;
+$id         = $_POST['id'] ?? '';
+$placeName  = trim($_POST['place_name'] ?? '');
+$lat        = $_POST['lat'] ?? '';
+$lng        = $_POST['lng'] ?? '';
+$mapLink    = trim($_POST['google_map_link'] ?? '');
+$contactName  = trim($_POST['contact_name'] ?? '');
+$contactPhone = trim($_POST['contact_phone'] ?? '');
+
+if ($placeName === '') {
+    JsonResponse::error('กรุณากรอกชื่อสถานที่');
 }
 
-$id              = $_POST['id'] ?? '';
-$place_name      = trim($_POST['place_name'] ?? '');
-$lat             = $_POST['lat'] ?? '';
-$lng             = $_POST['lng'] ?? '';
-$google_map_link = trim($_POST['google_map_link'] ?? '');
-$contact_name    = trim($_POST['contact_name'] ?? '');
-$contact_phone   = trim($_POST['contact_phone'] ?? '');
+$data = [
+    'place_name'      => $placeName,
+    'lat'             => $lat !== '' ? (float)$lat : null,
+    'lng'             => $lng !== '' ? (float)$lng : null,
+    'google_map_link' => $mapLink,
+    'contact_name'    => $contactName,
+    'contact_phone'   => $contactPhone,
+];
 
-if ($place_name === '') {
-    echo json_encode(['ok' => false, 'msg' => 'กรุณากรอกชื่อสถานที่']);
-    exit;
-}
-
-$lat = $lat !== '' ? (float)$lat : null;
-$lng = $lng !== '' ? (float)$lng : null;
+$repo = new MapRepository();
 
 if ($id !== '' && $id !== '0') {
-    // UPDATE
-    $stmt = $conn->prepare("UPDATE map SET place_name=?, lat=?, lng=?, google_map_link=?, contact_name=?, contact_phone=? WHERE id=?");
-    $stmt->bind_param("sddsssi", $place_name, $lat, $lng, $google_map_link, $contact_name, $contact_phone, $id);
-    if ($stmt->execute()) {
-        echo json_encode(['ok' => true, 'id' => (int)$id, 'place_name' => $place_name]);
-    } else {
-        echo json_encode(['ok' => false, 'msg' => $conn->error]);
-    }
+    $repo->update((int)$id, $data);
+    JsonResponse::success('', ['ok' => true, 'id' => (int)$id, 'place_name' => $placeName]);
 } else {
-    // INSERT
-    $stmt = $conn->prepare("INSERT INTO map (place_name, lat, lng, google_map_link, contact_name, contact_phone) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("sddsss", $place_name, $lat, $lng, $google_map_link, $contact_name, $contact_phone);
-    if ($stmt->execute()) {
-        echo json_encode(['ok' => true, 'id' => (int)$conn->insert_id, 'place_name' => $place_name]);
-    } else {
-        echo json_encode(['ok' => false, 'msg' => $conn->error]);
-    }
+    $newId = $repo->create($data);
+    JsonResponse::success('', ['ok' => true, 'id' => $newId, 'place_name' => $placeName]);
 }

@@ -1,0 +1,70 @@
+.btn-back { background: #666; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; display: inline-block; }
+.btn-add { background: #FF9800; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; display: inline-block; margin-left: 10px; }
+
+/* ===== Schedule Table Matrix ===== */
+.table-wrapper {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    margin-top: 20px;
+    overflow-x: auto;
+}
+.schedule-table { border-collapse: collapse; font-size: 11px; width: 100%; border: 2px solid #000; }
+.schedule-table th, .schedule-table td { border: 1px solid #000; padding: 4px; text-align: center; }
+.header-blue { background-color: #2f5597; color: white; }
+.name-col {
+    text-align: left;
+    background: #d6e4f0;
+    position: sticky;
+    left: 0;
+    min-width: 140px;
+    font-weight: bold;
+    z-index: 2;
+}
+
+/* ===== Shift Colors ===== */
+.bg-holiday { background-color: #8ea9db !important; }
+.bg-vacation { background-color: #ffc000 !important; }
+.bg-ot { background-color: #c1f0c1 !important; }
+.bg-personal { background-color: #ffccff !important; }
+.summary-box { background-color: #fce4d6; font-weight: bold; }
+
+/* ===== Legend Table ===== */
+.legend-table { margin-top: 20px; border-collapse: collapse; font-size: 13px; background: white; }
+.legend-table td { border: 1px solid #000; padding: 8px 15px; }
+
+/* ===== Inline Edit ===== */
+td.editable { cursor: pointer; position: relative; min-width: 28px; }
+td.editable:hover { outline: 2px solid #2f5597; outline-offset: -2px; }
+
+/* ===== Shift Popup ===== */
+.shift-popup {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    background: #fff;
+    border: 2px solid #2f5597;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    padding: 6px;
+    min-width: 180px;
+}
+.shift-popup .popup-header { font-size: 11px; color: #666; padding: 2px 6px 4px; border-bottom: 1px solid #eee; margin-bottom: 4px; }
+.shift-popup .shift-btn {
+    display: inline-block;
+    width: 42px; height: 32px;
+    line-height: 32px;
+    text-align: center;
+    margin: 2px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: bold;
+    transition: transform 0.1s;
+}
+.shift-popup .shift-btn:hover { transform: scale(1.15); border-color: #2f5597; }
+.shift-popup .shift-btn.clear-btn { background: #f8f8f8; color: #999; width: 100%; margin-top: 4px; border-style: dashed; }
+.shift-popup .shift-btn.clear-btn:hover { background: #fee; color: #c00; border-color: #c00; }
+td.saving { opacity: 0.5; }

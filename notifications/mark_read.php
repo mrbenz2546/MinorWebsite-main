@@ -1,16 +1,20 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
 session_start();
-require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../core/JsonResponse.php';
+require_once __DIR__ . '/../repositories/NotificationRepository.php';
 
-$id = $_POST['id'] ?? 0;
-if (empty($id)) {
-    echo json_encode(['error' => 'invalid']);
-    exit;
+if (empty($_SESSION['username'])) {
+    JsonResponse::error('Unauthorized', 401);
+}
+verifyCsrf();
+
+$id = (int)($_POST['id'] ?? 0);
+if ($id <= 0) {
+    JsonResponse::error('ID ไม่ถูกต้อง');
 }
 
-$stmt = $conn->prepare("UPDATE notifications SET is_read = 1 WHERE id = ?");
-$stmt->bind_param("i", $id);
-$stmt->execute();
+$repo = new NotificationRepository();
+$repo->markRead($id);
 
-echo json_encode(['success' => true]);
+JsonResponse::success();

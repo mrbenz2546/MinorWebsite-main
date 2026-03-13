@@ -3,42 +3,33 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../core/Database.php';
+require_once __DIR__ . '/../repositories/WorkRepository.php';
+require_once __DIR__ . '/../repositories/HistoryRepository.php';
+require_once __DIR__ . '/../repositories/MapRepository.php';
 
 header('Content-Type: application/json; charset=utf-8');
+
+$db = Database::getInstance();
+$workRepo = new WorkRepository();
+$histRepo = new HistoryRepository();
+$mapRepo  = new MapRepository();
 
 $view = $_GET['view'] ?? 'today';
 $date = $_GET['date'] ?? date('Y-m-d');
 $search = $_GET['search'] ?? '';
 $filterPriority = $_GET['priority'] ?? '';
 $filterStatus = $_GET['status'] ?? '';
+$filterEmpId = $_GET['emp_id'] ?? '';
 
-// Summary counts (always return)
-$summaryQ = $conn->query("
-    SELECT
-        SUM(status = 'planned' AND DATE(start_time) = CURDATE()) AS today_planned,
-        SUM(status = 'active') AS today_active,
-        SUM(status = 'planned') AS total_planned,
-        SUM(status = 'active') AS total_active
-    FROM work
-");
-$summary = $summaryQ->fetch_assoc();
-
-// นับงานที่เสร็จวันนี้
-$completedQ = $conn->query("SELECT COUNT(*) AS cnt FROM history WHERE DATE(end_time) = CURDATE()");
-$completedToday = $completedQ->fetch_assoc()['cnt'] ?? 0;
+// Summary counts
+$summary = $workRepo->getSummary();
+$completedToday = $histRepo->countToday();
 
 // Contact lookup
-$contactByMapId = [];
-$mapsAll = $conn->query("SELECT id, contact_name, contact_phone FROM map");
-while ($mc = $mapsAll->fetch_assoc()) {
-    $contactByMapId[$mc['id']] = [
-        'name' => $mc['contact_name'] ?? '',
-        'phone' => $mc['contact_phone'] ?? ''
-    ];
-}
+$contactByMapId = $mapRepo->getAllContacts();
 
 if ($view === 'today') {
-    // Build WHERE conditions
     $where = "DATE(w.start_time) = ?";
     $params = [$date];
     $types = "s";
@@ -61,6 +52,11 @@ if ($view === 'today') {
         $params[] = $filterStatus;
         $types .= "s";
     }
+    if ($filterEmpId !== '') {
+        $where .= " AND w.emp_id = ?";
+        $params[] = $filterEmpId;
+        $types .= "s";
+    }
 
     $sql = "
         SELECT
@@ -74,14 +70,11 @@ if ($view === 'today') {
         ORDER BY FIELD(w.priority,'critical','high','normal','low'), w.start_time
     ";
 
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param($types, ...$params);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    $rows = $db->fetchAll($sql, $types, $params);
 
     $works = [];
     $workIds = [];
-    while ($row = $result->fetch_assoc()) {
+    foreach ($rows as $row) {
         $row['devices'] = [];
         $row['contact'] = $contactByMapId[$row['map_id']] ?? ['name' => '', 'phone' => ''];
         $works[$row['work_id']] = $row;
@@ -90,9 +83,8 @@ if ($view === 'today') {
 
     // Fetch devices
     if (!empty($workIds)) {
-        $ids = implode(',', $workIds);
-        $dq = $conn->query("SELECT * FROM work_devices WHERE work_id IN ($ids)");
-        while ($d = $dq->fetch_assoc()) {
+        $devices = $workRepo->getDevicesByWorkIds($workIds);
+        foreach ($devices as $d) {
             $works[$d['work_id']]['devices'][] = $d;
         }
     }
@@ -104,11 +96,11 @@ if ($view === 'today') {
         'works'   => array_values($works),
         'count'   => count($works),
         'summary' => [
-            'today_planned'   => (int)($summary['today_planned'] ?? 0),
-            'today_active'    => (int)($summary['today_active'] ?? 0),
-            'total_planned'   => (int)($summary['total_planned'] ?? 0),
-            'total_active'    => (int)($summary['total_active'] ?? 0),
-            'completed_today' => (int)$completedToday,
+            'today_planned'   => $summary['today_planned'],
+            'today_active'    => $summary['today_active'],
+            'total_planned'   => $summary['total_planned'],
+            'total_active'    => $summary['total_active'],
+            'completed_today' => $completedToday,
         ]
     ]);
 
@@ -151,18 +143,11 @@ if ($view === 'today') {
         ORDER BY ei.emp_id, FIELD(w.priority,'critical','high','normal','low'), w.start_time
     ";
 
-    if (!empty($params)) {
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param($types, ...$params);
-        $stmt->execute();
-        $result = $stmt->get_result();
-    } else {
-        $result = $conn->query($sql);
-    }
+    $rows = $db->fetchAll($sql, $types, $params);
 
     $empWorks = [];
     $allWorkIds = [];
-    while ($row = $result->fetch_assoc()) {
+    foreach ($rows as $row) {
         $eid = $row['emp_id'];
         if (!isset($empWorks[$eid])) {
             $empWorks[$eid] = [
@@ -182,9 +167,8 @@ if ($view === 'today') {
 
     // Fetch devices
     if (!empty($allWorkIds)) {
-        $ids = implode(',', $allWorkIds);
-        $dq = $conn->query("SELECT * FROM work_devices WHERE work_id IN ($ids)");
-        while ($d = $dq->fetch_assoc()) {
+        $devices = $workRepo->getDevicesByWorkIds($allWorkIds);
+        foreach ($devices as $d) {
             foreach ($empWorks as &$emp) {
                 if (isset($emp['works'][$d['work_id']])) {
                     $emp['works'][$d['work_id']]['devices'][] = $d;
@@ -206,11 +190,11 @@ if ($view === 'today') {
         'employees' => array_values($empWorks),
         'count'    => count($allWorkIds),
         'summary'  => [
-            'today_planned'   => (int)($summary['today_planned'] ?? 0),
-            'today_active'    => (int)($summary['today_active'] ?? 0),
-            'total_planned'   => (int)($summary['total_planned'] ?? 0),
-            'total_active'    => (int)($summary['total_active'] ?? 0),
-            'completed_today' => (int)$completedToday,
+            'today_planned'   => $summary['today_planned'],
+            'today_active'    => $summary['today_active'],
+            'total_planned'   => $summary['total_planned'],
+            'total_active'    => $summary['total_active'],
+            'completed_today' => $completedToday,
         ]
     ]);
 }

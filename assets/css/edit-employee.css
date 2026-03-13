@@ -1,0 +1,21 @@
+.form-container {
+    width: 400px;
+    margin: 20px auto;
+    padding: 20px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+.form-container input,
+.form-container select {
+    width: 100%;
+    padding: 8px;
+    margin: 10px 0;
+}
+.form-container button {
+    background-color: #2196F3;
+    color: white;
+    padding: 10px;
+    border: none;
+    width: 100%;
+    cursor: pointer;
+}

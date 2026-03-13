@@ -1,21 +1,24 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
 session_start();
-require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../core/JsonResponse.php';
+require_once __DIR__ . '/../repositories/NotificationRepository.php';
 
-$emp_id = $_SESSION['emp_id'] ?? null;
-$role   = $_SESSION['role'] ?? '';
+if (empty($_SESSION['username'])) {
+    JsonResponse::error('Unauthorized', 401);
+}
+verifyCsrf();
 
-if (in_array($role, ['admin','super_admin'])) {
-    $conn->query("UPDATE notifications SET is_read = 1 WHERE is_read = 0 AND deleted_at IS NULL");
-    $affected = $conn->affected_rows;
-} elseif ($emp_id) {
-    $stmt = $conn->prepare("UPDATE notifications SET is_read = 1 WHERE emp_id = ? AND is_read = 0 AND deleted_at IS NULL");
-    $stmt->bind_param("s", $emp_id);
-    $stmt->execute();
-    $affected = $stmt->affected_rows;
+$repo  = new NotificationRepository();
+$role  = $_SESSION['role'] ?? '';
+$empId = $_SESSION['emp_id'] ?? null;
+
+if (in_array($role, ['admin', 'super_admin'])) {
+    $affected = $repo->markAllRead();
+} elseif ($empId) {
+    $affected = $repo->markAllRead($empId);
 } else {
     $affected = 0;
 }
 
-echo json_encode(['success' => true, 'affected' => $affected]);
+JsonResponse::success('', ['affected' => $affected]);

@@ -1,0 +1,27 @@
+.store-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.store-header h4 {
+    margin: 0;
+}
+.badge-count {
+    font-size: 0.85rem;
+    vertical-align: middle;
+}
+.btn-action {
+    padding: 4px 10px;
+    font-size: 0.85rem;
+}
+.link-cell {
+    max-width: 250px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.coord-cell {
+    font-family: 'Consolas', monospace;
+    font-size: 0.85rem;
+}

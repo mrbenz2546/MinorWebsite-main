@@ -1,0 +1,120 @@
+body { background: #f4f6f9; }
+.content-header { padding: 16px 0 8px; }
+.content-header h3 { font-weight: 700; color: #333; margin: 0; }
+.breadcrumb { margin: 0; font-size: 0.85rem; }
+
+/* ===== Info Boxes (AdminLTE style) ===== */
+.info-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0;
+    display: flex;
+    min-height: 90px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+.info-box:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+.info-box .icon-box {
+    width: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: #fff;
+    flex-shrink: 0;
+}
+.info-box .content {
+    padding: 14px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.info-box .content .number { font-size: 1.8rem; font-weight: 800; line-height: 1.1; color: #333; }
+.info-box .content .label { font-size: 0.82rem; color: #888; font-weight: 600; margin-top: 2px; }
+.info-box .more-info {
+    display: block;
+    text-align: center;
+    padding: 6px;
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.85);
+    background: rgba(0,0,0,0.1);
+    text-decoration: none;
+    transition: background 0.15s;
+}
+.info-box .more-info:hover { background: rgba(0,0,0,0.2); color: #fff; }
+
+/* ===== Small Box (colored full) ===== */
+.small-box {
+    border-radius: 10px;
+    padding: 20px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: transform 0.15s;
+}
+.small-box:hover { transform: translateY(-2px); }
+.small-box .inner h3 { font-size: 2.2rem; font-weight: 800; margin: 0; line-height: 1; }
+.small-box .inner p { font-size: 0.9rem; margin: 4px 0 0; opacity: 0.9; }
+.small-box .icon { position: absolute; top: 10px; right: 16px; font-size: 4rem; opacity: 0.15; }
+.small-box .footer-link {
+    display: block;
+    text-align: center;
+    padding: 8px;
+    margin: 16px -20px -20px;
+    background: rgba(0,0,0,0.12);
+    color: rgba(255,255,255,0.9);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+.small-box .footer-link:hover { background: rgba(0,0,0,0.2); color: #fff; }
+
+/* ===== Card styling ===== */
+.dash-card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    overflow: hidden;
+}
+.dash-card .card-head {
+    padding: 14px 20px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.dash-card .card-head .tools { margin-left: auto; display: flex; gap: 6px; }
+.dash-card .card-head .tools a { color: #aaa; font-size: 0.85rem; }
+.dash-card .card-head .tools a:hover { color: #333; }
+.dash-card .card-body-inner { padding: 20px; }
+
+/* ===== Timeline / Activity ===== */
+.activity-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f5f5f5;
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-item .act-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    color: #fff;
+    flex-shrink: 0;
+}
+.activity-item .act-text { flex: 1; font-size: 0.88rem; color: #555; }
+.activity-item .act-text strong { color: #333; }
+.activity-item .act-time { font-size: 0.75rem; color: #aaa; white-space: nowrap; }
+
+/* ===== Status table ===== */
+.status-table td { vertical-align: middle; }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }

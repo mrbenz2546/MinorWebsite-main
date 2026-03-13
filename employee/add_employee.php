@@ -3,39 +3,25 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
 
-// Auto-generate emp_id ถัดไป
-$lastEmp = $conn->query("SELECT emp_id FROM employee_info ORDER BY emp_id DESC LIMIT 1")->fetch_assoc();
-$nextNum = 1;
-if ($lastEmp) {
-    preg_match('/(\d+)$/', $lastEmp['emp_id'], $m);
-    $nextNum = (int)($m[1] ?? 0) + 1;
-}
-$suggestedId = 'EMP' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+$empRepo = new EmployeeRepository();
+$suggestedId = $empRepo->getNextEmpId();
+
+$pageTitle = 'เพิ่มพนักงาน';
+$pageCss = [];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>เพิ่มพนักงาน | IT Support</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-</head>
-<body>
-
-<div class="sticky-top">
-<?php include __DIR__ . '/../layout/navbar.php'; ?>
-</div>
 
 <main class="container py-4 d-flex flex-column align-items-center">
 <h4><i class="fas fa-user-plus"></i> เพิ่มพนักงาน</h4>
 
 <div class="card" style="max-width:550px; width:100%;">
     <div class="card-body">
-        <form action="../insert_data.php" method="POST" enctype="multipart/form-data">
+        <form action="insert_data.php" method="POST" enctype="multipart/form-data">
+            <?= csrfField() ?>
 
-            <!-- ข้อมูลพนักงาน -->
             <h6 class="fw-bold mb-3" style="border-left:4px solid #198754; padding-left:10px;">ข้อมูลพนักงาน</h6>
 
             <div class="mb-3">
@@ -64,7 +50,6 @@ $suggestedId = 'EMP' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
 
             <hr>
 
-            <!-- ข้อมูลบัญชี -->
             <h6 class="fw-bold mb-3" style="border-left:4px solid #0d6efd; padding-left:10px;">ตั้งค่าบัญชีเข้าสู่ระบบ</h6>
 
             <div class="mb-3">
@@ -102,6 +87,4 @@ $suggestedId = 'EMP' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
 </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

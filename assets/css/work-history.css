@@ -1,0 +1,9 @@
+.emp-navbar { background: linear-gradient(135deg, #1e3a5f, #2c5f8a); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+.emp-navbar .nav-left { font-weight: 700; color: #fff; }
+.emp-navbar .nav-left small { font-weight: 400; display: block; font-size: 0.85rem; opacity: 0.8; }
+.emp-navbar .nav-right a { color: rgba(255,255,255,0.85); text-decoration: none; margin-left: 16px; transition: color 0.2s; }
+.emp-navbar .nav-right a:hover { color: #fff; }
+.history-card { border-radius: 10px; border: 1px solid #e0e0e0; margin-bottom: 12px; }
+.history-card .card-body { padding: 16px; }
+.time-range { font-size: 0.85rem; color: #666; }
+.duration-badge { background: #e8f5e9; color: #2e7d32; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }

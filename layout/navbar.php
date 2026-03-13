@@ -11,9 +11,9 @@ $B = BASE_URL;
 
 // นับจำนวนงานที่เช็คอิน (active + มีรูป)
 $_checkinCount = 0;
-if (in_array($role, ['admin', 'super_admin']) && isset($conn)) {
-    $__cq = $conn->query("SELECT COUNT(*) AS cnt FROM work WHERE status = 'active' AND checkin_photo IS NOT NULL AND checkin_photo != ''");
-    $_checkinCount = (int)($__cq->fetch_assoc()['cnt'] ?? 0);
+if (in_array($role, ['admin', 'super_admin'])) {
+    require_once __DIR__ . '/../repositories/WorkRepository.php';
+    $_checkinCount = (new WorkRepository())->getActiveCheckinCount();
 }
 ?>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -56,6 +56,12 @@ if (in_array($role, ['admin', 'super_admin']) && isset($conn)) {
                         <li>
                             <a class="dropdown-item" href="<?= $B ?>/history/today_closed.php">
                                 <i class="fas fa-check-circle text-success me-2"></i>งานที่เพิ่งปิดวันนี้
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item fw-semibold" href="<?= $B ?>/planning.php?view=today">
+                                <i class="fas fa-calendar-day text-primary me-2"></i>แผนงานวันนี้
                             </a>
                         </li>
                     </ul>

@@ -1,0 +1,32 @@
+body {
+    font-family: sans-serif;
+    line-height: 1.6;
+}
+.form-box {
+    max-width: 400px;
+    margin: auto;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+.form-box select,
+.form-box input,
+.form-box button {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    display: block;
+}
+.form-box button {
+    background-color: #FF9800;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+.btn-back {
+    display: inline-block;
+    margin-bottom: 20px;
+    text-decoration: none;
+    color: #666;
+}

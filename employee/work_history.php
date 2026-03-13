@@ -3,23 +3,19 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireRole(['admin','super_admin','employee']);
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
+require_once __DIR__ . '/../repositories/HistoryRepository.php';
 
 $emp_id = $_SESSION['emp_id'] ?? '';
 if (empty($emp_id)) {
     die('ไม่พบรหัสพนักงาน');
 }
 
-$empStmt = $conn->prepare("SELECT full_name FROM employee_info WHERE emp_id = ?");
-$empStmt->bind_param("s", $emp_id);
-$empStmt->execute();
-$empInfo = $empStmt->get_result()->fetch_assoc();
-$empName = $empInfo['full_name'] ?? '';
+$empRepo  = new EmployeeRepository();
+$histRepo = new HistoryRepository();
 
-// ดึงประวัติงานของพนักงานคนนี้
-$hStmt = $conn->prepare("SELECT * FROM history WHERE emp_id = ? ORDER BY end_time DESC LIMIT 50");
-$hStmt->bind_param("s", $emp_id);
-$hStmt->execute();
-$history = $hStmt->get_result();
+$empName = $empRepo->getFullName($emp_id);
+$historyArr = $histRepo->getByEmployee($emp_id);
 ?>
 <!DOCTYPE html>
 <html lang="th">
@@ -29,17 +25,7 @@ $history = $hStmt->get_result();
     <title>ประวัติงาน | IT Support</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <style>
-        .emp-navbar { background: linear-gradient(135deg, #1e3a5f, #2c5f8a); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-        .emp-navbar .nav-left { font-weight: 700; color: #fff; }
-        .emp-navbar .nav-left small { font-weight: 400; display: block; font-size: 0.85rem; opacity: 0.8; }
-        .emp-navbar .nav-right a { color: rgba(255,255,255,0.85); text-decoration: none; margin-left: 16px; transition: color 0.2s; }
-        .emp-navbar .nav-right a:hover { color: #fff; }
-        .history-card { border-radius: 10px; border: 1px solid #e0e0e0; margin-bottom: 12px; }
-        .history-card .card-body { padding: 16px; }
-        .time-range { font-size: 0.85rem; color: #666; }
-        .duration-badge { background: #e8f5e9; color: #2e7d32; padding: 2px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
-    </style>
+    <link rel="stylesheet" href="../assets/css/work-history.css">
 </head>
 <body>
 
@@ -56,14 +42,10 @@ $history = $hStmt->get_result();
 
 <main class="container py-4">
 
-<?php if ($history->num_rows == 0): ?>
+<?php if (empty($historyArr)): ?>
     <div class="alert alert-light text-center">ยังไม่มีประวัติงาน</div>
 <?php else: ?>
-    <?php $i = 1; while ($row = $history->fetch_assoc()):
-        $diffSec = strtotime($row['end_time']) - strtotime($row['start_time']);
-        $dH = floor($diffSec / 3600);
-        $dM = floor(($diffSec % 3600) / 60);
-    ?>
+    <?php $i = 1; foreach ($historyArr as $row): ?>
     <div class="history-card card">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-start">
@@ -75,7 +57,6 @@ $history = $hStmt->get_result();
                         <?= categoryBadge($row['category']) ?>
                     <?php endif; ?>
                 </div>
-                <span class="duration-badge"><?= $dH ?>ชม. <?= $dM ?>น.</span>
             </div>
             <div class="time-range mt-1">
                 <i class="fas fa-clock"></i>
@@ -91,7 +72,7 @@ $history = $hStmt->get_result();
             </div>
         </div>
     </div>
-    <?php endwhile; ?>
+    <?php endforeach; ?>
 <?php endif; ?>
 
 </main>

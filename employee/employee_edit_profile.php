@@ -3,19 +3,20 @@ session_start();
 require_once __DIR__ . '/../auth_guard.php';
 requireLogin();
 require_once __DIR__ . '/../connect.php';
+require_once __DIR__ . '/../repositories/EmployeeRepository.php';
 
 $emp_id = $_SESSION['emp_id'] ?? '';
 $message = '';
 $emp = null;
 
+$empRepo = new EmployeeRepository();
+
 if ($emp_id) {
-    $stmt = $conn->prepare("SELECT * FROM employee_info WHERE emp_id = ?");
-    $stmt->bind_param("s", $emp_id);
-    $stmt->execute();
-    $emp = $stmt->get_result()->fetch_assoc();
+    $emp = $empRepo->findById($emp_id);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $emp) {
+    verifyCsrf();
     $full_name    = trim($_POST['full_name'] ?? '');
     $line_id      = trim($_POST['line_id'] ?? '');
     $phone_number = trim($_POST['phone_number'] ?? '');
@@ -31,31 +32,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $emp) {
         }
     }
 
-    $stmt = $conn->prepare("UPDATE employee_info SET full_name=?, line_id=?, phone_number=?, profile_img=? WHERE emp_id=?");
-    $stmt->bind_param("sssss", $full_name, $line_id, $phone_number, $profile_img, $emp_id);
-    $stmt->execute();
+    $empRepo->update($emp_id, [
+        'full_name'    => $full_name,
+        'line_id'      => $line_id,
+        'phone_number' => $phone_number,
+        'profile_img'  => $profile_img,
+    ]);
     $message = 'บันทึกสำเร็จ';
 
     // Refresh
-    $stmt = $conn->prepare("SELECT * FROM employee_info WHERE emp_id = ?");
-    $stmt->bind_param("s", $emp_id);
-    $stmt->execute();
-    $emp = $stmt->get_result()->fetch_assoc();
+    $emp = $empRepo->findById($emp_id);
 }
-?>
-<!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <title>แก้ไขโปรไฟล์ | IT Support</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css">
-</head>
-<body>
 
-<div class="sticky-top">
-<?php include __DIR__ . '/../layout/navbar.php'; ?>
-</div>
+$pageTitle = 'แก้ไขโปรไฟล์';
+$pageCss = [];
+$pageJs  = [];
+require_once __DIR__ . '/../layout/header.php';
+?>
 
 <main class="container py-4">
 <h4>แก้ไขโปรไฟล์</h4>
@@ -76,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $emp) {
         <?php endif; ?>
 
         <form method="post" enctype="multipart/form-data">
+            <?= csrfField() ?>
             <div class="mb-3">
                 <label class="form-label">รหัสพนักงาน</label>
                 <input type="text" class="form-control" value="<?= htmlspecialchars($emp['emp_id']) ?>" readonly>
@@ -104,6 +98,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $emp) {
 <?php endif; ?>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>

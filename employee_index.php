@@ -3,42 +3,26 @@ session_start();
 require_once 'auth_guard.php';
 requireLogin();
 require_once 'connect.php';
+require_once __DIR__ . '/repositories/EmployeeRepository.php';
+require_once __DIR__ . '/repositories/WorkRepository.php';
+require_once __DIR__ . '/repositories/HistoryRepository.php';
 
 $emp_id = $_SESSION['emp_id'] ?? '';
 $role   = $_SESSION['role'] ?? '';
 
+$empRepo  = new EmployeeRepository();
+$workRepo = new WorkRepository();
+$histRepo = new HistoryRepository();
+
 // ดึงข้อมูลพนักงาน
-$empInfo = null;
-if ($emp_id) {
-    $stmt = $conn->prepare("SELECT * FROM employee_info WHERE emp_id = ?");
-    $stmt->bind_param("s", $emp_id);
-    $stmt->execute();
-    $empInfo = $stmt->get_result()->fetch_assoc();
-}
+$empInfo = $emp_id ? $empRepo->findById($emp_id) : null;
 $empName = $empInfo['full_name'] ?? $_SESSION['username'] ?? '';
 $profileImg = $empInfo['profile_img'] ?? '';
 
 // นับงาน
-$pending = 0;
-$active  = 0;
-$done    = 0;
-
-if ($emp_id) {
-    $q1 = $conn->prepare("SELECT COUNT(*) AS total FROM work WHERE emp_id = ? AND status = 'planned'");
-    $q1->bind_param("s", $emp_id);
-    $q1->execute();
-    $pending = $q1->get_result()->fetch_assoc()['total'];
-
-    $q2 = $conn->prepare("SELECT COUNT(*) AS total FROM work WHERE emp_id = ? AND status = 'active'");
-    $q2->bind_param("s", $emp_id);
-    $q2->execute();
-    $active = $q2->get_result()->fetch_assoc()['total'];
-
-    $q3 = $conn->prepare("SELECT COUNT(*) AS total FROM history WHERE emp_id = ?");
-    $q3->bind_param("s", $emp_id);
-    $q3->execute();
-    $done = $q3->get_result()->fetch_assoc()['total'];
-}
+$pending = $emp_id ? $workRepo->countByStatusAndEmployee($emp_id, 'planned') : 0;
+$active  = $emp_id ? $workRepo->countByStatusAndEmployee($emp_id, 'active') : 0;
+$done    = $emp_id ? $histRepo->countByEmployee($emp_id) : 0;
 
 ?>
 <!DOCTYPE html>
@@ -50,82 +34,7 @@ if ($emp_id) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
-    <style>
-        body { background: #f0f2f5; }
-        .hero-section {
-            background: linear-gradient(135deg, #1e3a5f, #2c5f8a);
-            color: #fff;
-            padding: 32px 24px 24px;
-            text-align: center;
-        }
-        .hero-section .avatar {
-            width: 72px; height: 72px;
-            border-radius: 50%;
-            border: 3px solid rgba(255,255,255,0.4);
-            object-fit: cover;
-            margin-bottom: 12px;
-        }
-        .hero-section .avatar-placeholder {
-            width: 72px; height: 72px;
-            border-radius: 50%;
-            border: 3px solid rgba(255,255,255,0.4);
-            display: inline-flex; align-items: center; justify-content: center;
-            background: rgba(255,255,255,0.15);
-            margin-bottom: 12px;
-        }
-        .hero-section h4 { margin: 0; font-weight: 700; }
-        .hero-section .emp-code { opacity: 0.7; font-size: 0.9rem; }
-
-        .content-area { max-width: 600px; margin: 0 auto; padding: 0 16px 24px; }
-
-        .summary-row { display: flex; gap: 12px; margin-bottom: 20px; }
-        .summary-box {
-            flex: 1; background: #fff; border-radius: 14px; padding: 18px 14px;
-            text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        }
-        .summary-box .num {
-            font-size: 2.2rem; font-weight: 800; line-height: 1;
-        }
-        .summary-box .label { font-size: 0.78rem; color: #888; margin-top: 4px; font-weight: 600; }
-
-        .stat-card {
-            background: #fff;
-            border-radius: 14px;
-            padding: 18px 20px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            text-decoration: none;
-            color: inherit;
-            transition: transform 0.15s, box-shadow 0.15s;
-        }
-        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); color: inherit; }
-        .stat-card .icon-box {
-            width: 48px; height: 48px;
-            border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.2rem; color: #fff; flex-shrink: 0;
-        }
-        .stat-card .info { flex: 1; }
-        .stat-card .info h6 { margin: 0; font-weight: 700; font-size: 0.95rem; color: #333; }
-        .stat-card .info .desc { font-size: 0.8rem; color: #999; }
-        .stat-card .badge-count {
-            font-size: 1.5rem; font-weight: 800; min-width: 40px; text-align: center;
-        }
-
-        .quick-links { display: flex; gap: 10px; margin-top: 20px; }
-        .quick-link {
-            flex: 1; background: #fff; border-radius: 12px; padding: 16px 12px;
-            text-align: center; text-decoration: none; color: #555;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            transition: transform 0.15s;
-        }
-        .quick-link:hover { transform: translateY(-2px); color: #333; }
-        .quick-link i { font-size: 1.4rem; display: block; margin-bottom: 6px; }
-        .quick-link span { font-size: 0.8rem; font-weight: 600; }
-    </style>
+    <link rel="stylesheet" href="assets/css/employee-index.css">
 </head>
 <body>
 
@@ -175,7 +84,7 @@ if ($emp_id) {
         <div class="badge-count" style="color:#f59e0b;"><?= $pending ?></div>
         <i class="fas fa-chevron-right text-muted"></i>
     </a>
-    <a href="employee/start_work.php" class="stat-card">
+    <a href="employee/active_work.php" class="stat-card">
         <div class="icon-box" style="background:#3b82f6;"><i class="fas fa-tools"></i></div>
         <div class="info">
             <h6>กำลังดำเนินการ</h6>
@@ -196,7 +105,7 @@ if ($emp_id) {
 
     <!-- Quick Links -->
     <div class="quick-links">
-        <a href="employee/start_work.php" class="quick-link">
+        <a href="employee/my_work.php" class="quick-link">
             <i class="fas fa-briefcase text-primary"></i>
             <span>งานของฉัน</span>
         </a>
@@ -220,6 +129,7 @@ if ($emp_id) {
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="employee/save_profile.php" method="POST" enctype="multipart/form-data">
+                <?= csrfField() ?>
                 <div class="modal-body">
                     <?php if ($profileImg): ?>
                     <div class="text-center mb-3">
