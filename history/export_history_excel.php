@@ -5,48 +5,47 @@ requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
 require_once __DIR__ . '/../core/Database.php';
 
+$date   = $_GET['date']   ?? '';
 $search = $_GET['search'] ?? '';
 $db = Database::getInstance();
 
-// ดึงข้อมูลครบ: history + map contact + devices (GROUP_CONCAT)
-$like = "%$search%";
-if ($search !== '') {
-    $rows = $db->fetchAll(
-        "SELECT h.id, h.emp_id, h.full_name, h.place_name, h.category, h.job_detail,
-                h.note, h.solution, h.priority, h.start_time, h.end_time,
-                m.contact_name, m.contact_phone,
-                GROUP_CONCAT(
-                    CONCAT(UPPER(hd.action), ': ', hd.device_type, ' x', hd.qty)
-                    ORDER BY hd.id SEPARATOR ' | '
-                ) AS devices_text
-         FROM history h
-         LEFT JOIN map m ON h.map_id = m.id
-         LEFT JOIN history_devices hd ON hd.history_id = h.id
-         WHERE h.place_name LIKE ? OR h.full_name LIKE ?
-         GROUP BY h.id
-         ORDER BY h.end_time DESC",
-        "ss", [$like, $like]
-    );
-} else {
-    $rows = $db->fetchAll(
-        "SELECT h.id, h.emp_id, h.full_name, h.place_name, h.category, h.job_detail,
-                h.note, h.solution, h.priority, h.start_time, h.end_time,
-                m.contact_name, m.contact_phone,
-                GROUP_CONCAT(
-                    CONCAT(UPPER(hd.action), ': ', hd.device_type, ' x', hd.qty)
-                    ORDER BY hd.id SEPARATOR ' | '
-                ) AS devices_text
-         FROM history h
-         LEFT JOIN map m ON h.map_id = m.id
-         LEFT JOIN history_devices hd ON hd.history_id = h.id
-         GROUP BY h.id
-         ORDER BY h.end_time DESC"
-    );
+// สร้าง WHERE conditions
+$conditions = [];
+$types  = '';
+$params = [];
+if ($date !== '') {
+    $conditions[] = "DATE(h.end_time) = ?";
+    $types  .= 's';
+    $params[] = $date;
 }
+if ($search !== '') {
+    $like = "%$search%";
+    $conditions[] = "(h.place_name LIKE ? OR h.full_name LIKE ?)";
+    $types  .= 'ss';
+    $params[] = $like;
+    $params[] = $like;
+}
+$where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+
+$rows = $db->fetchAll(
+    "SELECT h.id, h.emp_id, h.full_name, h.place_name, h.category, h.job_detail,
+            h.note, h.solution, h.priority, h.start_time, h.end_time,
+            GROUP_CONCAT(
+                CONCAT(UPPER(hd.action), ': ', hd.device_type, ' x', hd.qty)
+                ORDER BY hd.id SEPARATOR ' | '
+            ) AS devices_text
+     FROM history h
+     LEFT JOIN history_devices hd ON hd.history_id = h.id
+     $where
+     GROUP BY h.id
+     ORDER BY h.end_time DESC",
+    $types, $params
+);
 
 // ส่ง header ให้ Excel รู้จัก UTF-8
 header("Content-Type: application/vnd.ms-excel; charset=utf-8");
-header("Content-Disposition: attachment; filename=history_" . date('Ymd_His') . ".xls");
+$fileDateStr = $date ?: date('Y-m-d');
+header("Content-Disposition: attachment; filename=history_" . str_replace('-', '', $fileDateStr) . ".xls");
 header("Cache-Control: no-cache, no-store, must-revalidate");
 
 echo "\xEF\xBB\xBF"; // UTF-8 BOM

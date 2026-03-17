@@ -48,6 +48,22 @@ body {
     padding: 2px 5px;
 }
 
+/* ========== Notification Icon Circles ========== */
+.notif-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.notif-icon--assigned  { background: #e8f5e9; color: #2e7d32; }
+.notif-icon--started   { background: #e3f2fd; color: #1565c0; }
+.notif-icon--completed { background: #e0f2f1; color: #00695c; }
+.notif-icon--ot        { background: #fff3e0; color: #e65100; }
+.notif-icon--default   { background: #f5f5f5; color: #757575; }
+
 /* ========== Device List ========== */
 .device-row {
     background: #f8f9fa;

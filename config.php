@@ -93,8 +93,18 @@ function getFlash() {
 function uploadProfileImage($fileInput, $empId, $uploadDir = null) {
     if ($uploadDir === null) $uploadDir = __DIR__ . '/uploads/';
     if (!isset($_FILES[$fileInput]) || $_FILES[$fileInput]['error'] !== UPLOAD_ERR_OK) return null;
-    $ext = strtolower(pathinfo($_FILES[$fileInput]['name'], PATHINFO_EXTENSION));
-    if (!in_array($ext, ['jpg', 'jpeg', 'png'])) return null;
+
+    // ตรวจ MIME จริงจาก content (ป้องกัน extension spoofing)
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    $mimeExtMap   = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime  = $finfo->file($_FILES[$fileInput]['tmp_name']);
+    if (!in_array($mime, $allowedMimes, true)) return null;
+
+    // ตรวจขนาดไฟล์ ไม่เกิน 5MB
+    if ($_FILES[$fileInput]['size'] > 5 * 1024 * 1024) return null;
+
+    $ext      = $mimeExtMap[$mime];
     $filename = $empId . '.' . $ext;
     move_uploaded_file($_FILES[$fileInput]['tmp_name'], $uploadDir . $filename);
     return $filename;

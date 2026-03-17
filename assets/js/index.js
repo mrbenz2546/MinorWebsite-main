@@ -1,8 +1,13 @@
 // =============================================
-// index.php — Swap Modal + Auto-Refresh
+// index.php — Real-time Dashboard
+// SSE (Server-Sent Events) + Fallback Polling
 // =============================================
 
 const swapModal = new bootstrap.Modal(document.getElementById('swapModal'));
+
+// =============================================
+// Badge Builders
+// =============================================
 
 function shiftCodeBadge(code) {
     code = (code || '').toUpperCase().trim();
@@ -15,6 +20,10 @@ function shiftCodeBadge(code) {
     return code ? `<span class="badge bg-secondary">${code}</span>` : `<span class="badge bg-secondary">-</span>`;
 }
 
+// =============================================
+// Swap Modal
+// =============================================
+
 function openSwapModal(workId, currentName, placeName, currentEmpId) {
     document.getElementById('swapWorkId').value = workId;
     document.getElementById('swapPlaceName').textContent = placeName;
@@ -26,7 +35,7 @@ function openSwapModal(workId, currentName, placeName, currentEmpId) {
 }
 
 function confirmSwap() {
-    const workId = document.getElementById('swapWorkId').value;
+    const workId   = document.getElementById('swapWorkId').value;
     const newEmpId = document.getElementById('swapNewEmp').value;
     if (!newEmpId) { alert('กรุณาเลือกพนักงานใหม่'); return; }
 
@@ -36,15 +45,20 @@ function confirmSwap() {
     })
     .then(r => r.json())
     .then(data => {
-        if (data.ok) { swapModal.hide(); location.reload(); }
-        else { alert(data.msg || 'เกิดข้อผิดพลาด'); }
+        if (data.ok) {
+            swapModal.hide();
+            location.reload(); // โหลดใหม่เพื่ออัปเดตส่วน planned/active ด้วย
+        } else {
+            alert(data.msg || 'เกิดข้อผิดพลาด');
+        }
     })
     .catch(() => alert('เกิดข้อผิดพลาดในการเชื่อมต่อ'));
 }
 
 // =============================================
-// Auto-Refresh: อัปเดตตารางพนักงานแบบ Real-time
+// HTML Builders (Employee Table)
 // =============================================
+
 function escHtml(str) {
     if (!str) return '';
     const d = document.createElement('div');
@@ -58,31 +72,39 @@ function buildPlanHtml(emp) {
 }
 
 function buildLatestHtml(emp) {
-    if (!emp.latest) return '<span class="text-muted">-</span>';
-    const lw = emp.latest;
-    const wid = lw.work_id;
-    const place = escHtml(lw.place_name);
-
-    let devHtml = '';
-    if (lw.devices && lw.devices.length > 0) {
-        devHtml = '<ul class="mb-0 ps-3 small">';
-        lw.devices.forEach(dev => {
-            const ab = dev.action === 'spare' ? '<span class="badge bg-info">spare</span>'
-                : dev.action === 'replace' ? '<span class="badge bg-warning text-dark">replace</span>'
-                : dev.action === 'return' ? '<span class="badge bg-secondary">return</span>' : '';
-            devHtml += `<li>${ab} ${escHtml(dev.device_type)} x ${dev.qty}</li>`;
-        });
-        devHtml += '</ul>';
-    }
+    if (!emp.latest) return '<span class="text-muted small">-</span>';
+    const lw      = emp.latest;
+    const place   = escHtml(lw.place_name);
+    const timeVal = lw.sort_time ? lw.sort_time.substring(11, 16) + ' น.' : '-';
 
     if (lw.wstatus === 'planned') {
-        return `<span class="badge bg-primary">รอเริ่มงาน</span><br>${place}${devHtml}`;
+        return `<span class="badge bg-primary badge-work-status">รอเริ่มงาน</span><br>
+            <span class="fw-semibold small">${place}</span><br>
+            <span class="text-muted work-time-label"><i class="fas fa-clock me-1"></i>เริ่ม ${timeVal}</span>`;
     } else if (lw.wstatus === 'active') {
-        return `<span class="badge bg-success">กำลังทำ</span><br>${place}${devHtml}`;
+        return `<span class="badge bg-success badge-work-status">กำลังทำ</span><br>
+            <span class="fw-semibold small">${place}</span><br>
+            <span class="text-muted work-time-label"><i class="fas fa-clock me-1"></i>เริ่ม ${timeVal}</span>`;
     } else {
-        return `<span class="badge bg-secondary">ล่าสุด</span><br>${place}`;
+        return `<span class="badge bg-secondary badge-work-status">จบงานแล้ว</span><br>
+            <span class="fw-semibold small text-muted">${place}</span><br>
+            <span class="text-muted work-time-label"><i class="fas fa-clock me-1"></i>จบ ${timeVal}</span>`;
     }
 }
+
+// =============================================
+// Tooltip
+// =============================================
+
+function initTooltips(container = document) {
+    container.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+        bootstrap.Tooltip.getOrCreateInstance(el);
+    });
+}
+
+// =============================================
+// Refresh Employee Table
+// =============================================
 
 function refreshEmpTable() {
     fetch('work/get_emp_table_ajax.php')
@@ -95,7 +117,6 @@ function refreshEmpTable() {
             let html = '';
             data.employees.forEach(emp => {
                 const statusHtml = shiftCodeBadge(emp.shift_code || '');
-
                 html += `<tr class="emp-table-updated">
                     <td>${escHtml(emp.emp_id)}</td>
                     <td><strong>${escHtml(emp.full_name)}</strong></td>
@@ -104,7 +125,8 @@ function refreshEmpTable() {
                     <td>${buildPlanHtml(emp)}</td>
                     <td>
                         <a href="${BASE_URL}/employee/edit_employee.php?id=${encodeURIComponent(emp.emp_id)}" class="text-primary me-2">แก้ไข</a>
-                        <form action="${BASE_URL}/delete_data.php" method="POST" style="display:inline;" onsubmit="return confirm('ยืนยันลบพนักงาน ${escHtml(emp.full_name)} ?')">
+                        <form action="${BASE_URL}/employee/delete_data.php" method="POST" style="display:inline;"
+                              onsubmit="return confirm('ยืนยันลบพนักงาน ${escHtml(emp.full_name)} ?')">
                             <input type="hidden" name="csrf_token" value="${getCsrfToken()}">
                             <input type="hidden" name="id" value="${escHtml(emp.emp_id)}">
                             <button type="submit" class="btn btn-link text-danger p-0">ลบ</button>
@@ -114,9 +136,84 @@ function refreshEmpTable() {
             });
 
             tbody.innerHTML = html;
+            initTooltips(tbody);
         })
-        .catch(err => console.error('Auto-refresh error:', err));
+        .catch(err => console.error('Refresh error:', err));
 }
 
-// Auto-refresh ทุก 15 วินาที
-setInterval(refreshEmpTable, 15000);
+// =============================================
+// Real-time Strategy
+// =============================================
+
+let fallbackTimer = null;
+
+/**
+ * เริ่ม fallback polling (ใช้เมื่อ SSE ไม่พร้อม)
+ * polling ทุก 5 วินาที
+ */
+function startFallbackPolling() {
+    if (fallbackTimer) return; // ป้องกัน duplicate
+    refreshEmpTable();
+    fallbackTimer = setInterval(refreshEmpTable, 5000);
+    console.info('[Dashboard] Fallback polling active (5s)');
+}
+
+/**
+ * หยุด fallback polling (SSE กลับมาแล้ว)
+ */
+function stopFallbackPolling() {
+    if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+        console.info('[Dashboard] Fallback polling stopped');
+    }
+}
+
+/**
+ * เชื่อมต่อ SSE (Server-Sent Events)
+ * เมื่อ server ตรวจพบการเปลี่ยนแปลง DB → refreshEmpTable()
+ * เมื่อ SSE ล้มเหลว → fallback polling
+ */
+function connectSSE() {
+    if (!window.EventSource) {
+        // Browser ไม่รองรับ SSE → ใช้ polling แทน
+        console.warn('[Dashboard] EventSource not supported, using polling');
+        startFallbackPolling();
+        return;
+    }
+
+    const es = new EventSource(BASE_URL + '/work/events_stream.php');
+
+    es.addEventListener('connected', () => {
+        stopFallbackPolling();
+        refreshEmpTable(); // initial load
+        console.info('[Dashboard] SSE connected');
+    });
+
+    es.addEventListener('workchange', () => {
+        refreshEmpTable();
+        console.info('[Dashboard] SSE workchange received');
+    });
+
+    es.onerror = () => {
+        console.warn('[Dashboard] SSE error, falling back to polling');
+        es.close();
+        // รอ 3 วินาทีแล้วลอง reconnect SSE ใหม่
+        setTimeout(() => {
+            startFallbackPolling(); // เริ่ม backup ระหว่างรอ
+            setTimeout(() => {
+                stopFallbackPolling();
+                connectSSE(); // ลอง SSE ใหม่
+            }, 15000); // ลอง reconnect SSE หลัง 15s
+        }, 3000);
+    };
+}
+
+// =============================================
+// Init
+// =============================================
+
+document.addEventListener('DOMContentLoaded', () => {
+    initTooltips();
+    connectSSE();
+});

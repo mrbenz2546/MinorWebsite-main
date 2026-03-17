@@ -7,12 +7,12 @@ function getCsrfToken() {
 // ========== Notification System ==========
 function getNotifIcon(type) {
     const icons = {
-        'assigned':  '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e8f5e9;color:#2e7d32;flex-shrink:0;"><i class="fas fa-paper-plane"></i></span>',
-        'started':   '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e3f2fd;color:#1565c0;flex-shrink:0;"><i class="fas fa-play-circle"></i></span>',
-        'completed': '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e0f2f1;color:#00695c;flex-shrink:0;"><i class="fas fa-check-circle"></i></span>',
-        'ot':        '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff3e0;color:#e65100;flex-shrink:0;"><i class="fas fa-clock"></i></span>',
+        'assigned':  '<span class="notif-icon notif-icon--assigned"><i class="fas fa-paper-plane"></i></span>',
+        'started':   '<span class="notif-icon notif-icon--started"><i class="fas fa-play-circle"></i></span>',
+        'completed': '<span class="notif-icon notif-icon--completed"><i class="fas fa-check-circle"></i></span>',
+        'ot':        '<span class="notif-icon notif-icon--ot"><i class="fas fa-clock"></i></span>',
     };
-    return icons[type] || '<span style="width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#f5f5f5;color:#757575;flex-shrink:0;"><i class="fas fa-info-circle"></i></span>';
+    return icons[type] || '<span class="notif-icon notif-icon--default"><i class="fas fa-info-circle"></i></span>';
 }
 
 function timeAgo(dateStr) {

@@ -41,9 +41,7 @@ require_once __DIR__ . '/../layout/header.php';
                     งานที่พนักงานเช็คอินพร้อมรูปถ่ายยืนยัน &mdash; <strong><?= $total ?></strong> งาน
                 </p>
             </div>
-            <span class="ph-date-badge">
-                <i class="fa-solid fa-calendar-check me-1"></i><?= date('d/m/Y', strtotime($date)) ?>
-            </span>
+            
         </div>
     </div>
 

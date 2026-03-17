@@ -1,3 +1,27 @@
 .plan-num { font-size: 1.4rem; font-weight: 800; display: inline-block; min-width: 28px; text-align: center; }
 .emp-table-updated { animation: fadeGlow 0.5s ease; }
 @keyframes fadeGlow { 0% { background: rgba(19, 82, 163, 0.06); } 100% { background: transparent; } }
+
+/* Work status badges in employee table */
+.badge-work-status { font-size: 0.72rem; }
+.work-time-label   { font-size: 0.75rem; }
+
+/* Live indicator dot */
+.live-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgba(34,197,94,0.4);
+    animation: livePulse 2s infinite;
+}
+.live-dot.offline {
+    background: #94a3b8;
+    box-shadow: none;
+    animation: none;
+}
+@keyframes livePulse {
+    0%   { box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+    70%  { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}

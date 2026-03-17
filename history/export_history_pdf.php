@@ -5,31 +5,35 @@ requireRole(['admin','super_admin']);
 require_once __DIR__ . '/../connect.php';
 require_once __DIR__ . '/../core/Database.php';
 
+$date   = $_GET['date']   ?? '';
 $search = $_GET['search'] ?? '';
 $db = Database::getInstance();
-$like = "%$search%";
 
-if ($search !== '') {
-    $rows = $db->fetchAll(
-        "SELECT h.id, h.emp_id, h.full_name, h.place_name, h.category, h.job_detail,
-                h.note, h.solution, h.priority, h.start_time, h.end_time,
-                m.contact_name, m.contact_phone
-         FROM history h
-         LEFT JOIN map m ON h.map_id = m.id
-         WHERE h.place_name LIKE ? OR h.full_name LIKE ?
-         ORDER BY h.end_time DESC",
-        "ss", [$like, $like]
-    );
-} else {
-    $rows = $db->fetchAll(
-        "SELECT h.id, h.emp_id, h.full_name, h.place_name, h.category, h.job_detail,
-                h.note, h.solution, h.priority, h.start_time, h.end_time,
-                m.contact_name, m.contact_phone
-         FROM history h
-         LEFT JOIN map m ON h.map_id = m.id
-         ORDER BY h.end_time DESC"
-    );
+$conditions = [];
+$types  = '';
+$params = [];
+if ($date !== '') {
+    $conditions[] = "DATE(h.end_time) = ?";
+    $types  .= 's';
+    $params[] = $date;
 }
+if ($search !== '') {
+    $like = "%$search%";
+    $conditions[] = "(h.place_name LIKE ? OR h.full_name LIKE ?)";
+    $types  .= 'ss';
+    $params[] = $like;
+    $params[] = $like;
+}
+$where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+
+$rows = $db->fetchAll(
+    "SELECT h.id, h.emp_id, h.full_name, h.place_name, h.category, h.job_detail,
+            h.note, h.solution, h.priority, h.start_time, h.end_time
+     FROM history h
+     $where
+     ORDER BY h.end_time DESC",
+    $types, $params
+);
 
 // ดึง devices ทั้งหมดในครั้งเดียว
 $allIds = array_column($rows, 'id');
@@ -79,7 +83,12 @@ td { padding: 4px 5px; border: 1px solid #ccc; vertical-align: top; overflow-wra
 
 <div id="content">
     <div class="report-title">ประวัติการปฏิบัติงาน</div>
-    <div class="report-sub">ออกเมื่อ <?= date('d/m/Y H:i') ?> · รวม <?= count($rows) ?> รายการ<?= $search ? " · ค้นหา: \"$search\"" : "" ?></div>
+    <div class="report-sub">
+        วันที่ <?= $date ? date('d/m/Y', strtotime($date)) : 'ทั้งหมด' ?>
+        · รวม <?= count($rows) ?> รายการ
+        <?= $search ? " · ค้นหา: \"" . htmlspecialchars($search) . "\"" : "" ?>
+        · ออกเมื่อ <?= date('d/m/Y H:i') ?>
+    </div>
 
     <table>
         <colgroup>

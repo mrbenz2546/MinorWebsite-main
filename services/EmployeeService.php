@@ -5,6 +5,8 @@
  * Handles: CRUD employee + account, profile updates, status management.
  */
 require_once __DIR__ . '/../repositories/EmployeeRepository.php';
+require_once __DIR__ . '/../core/Logger.php';
+require_once __DIR__ . '/../core/Validator.php';
 require_once __DIR__ . '/../config.php';
 
 class EmployeeService
@@ -21,20 +23,19 @@ class EmployeeService
      */
     public function createEmployee(array $input): array
     {
-        $empId    = $input['emp_id'] ?? '';
-        $fullName = $input['full_name'] ?? '';
-        $username = trim($input['username'] ?? '');
-        $email    = trim($input['email'] ?? '');
+        // Validate ผ่าน Validator ก่อน
+        $errors = Validator::employee($input);
+        if ($errors) {
+            return ['ok' => false, 'msg' => implode(' | ', $errors)];
+        }
+
+        $empId    = Validator::str($input['emp_id'] ?? '');
+        $fullName = Validator::str($input['full_name'] ?? '');
+        $username = Validator::str($input['username'] ?? '');
+        $email    = Validator::str($input['email'] ?? '');
         $password = $input['password'] ?? '';
-        $confirm  = $input['confirm_password'] ?? '';
         $role     = $input['role'] ?? 'employee';
 
-        if (empty($empId) || empty($fullName) || empty($username) || empty($email) || empty($password)) {
-            return ['ok' => false, 'msg' => 'กรุณากรอกข้อมูลให้ครบถ้วน'];
-        }
-        if ($password !== $confirm) {
-            return ['ok' => false, 'msg' => 'รหัสผ่านไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง'];
-        }
         if ($this->repo->empIdExists($empId)) {
             return ['ok' => false, 'msg' => "รหัสพนักงาน $empId มีอยู่ในระบบแล้ว!"];
         }
@@ -61,7 +62,7 @@ class EmployeeService
                 'emp_id'   => $empId,
                 'email'    => $email,
                 'username' => $username,
-                'password' => password_hash($password, PASSWORD_DEFAULT),
+                'password' => $password,
                 'role'     => $role,
             ]);
 
@@ -69,7 +70,8 @@ class EmployeeService
             return ['ok' => true, 'msg' => 'เพิ่มพนักงานและสร้างบัญชีเรียบร้อยแล้ว!'];
         } catch (Exception $e) {
             $db->rollback();
-            return ['ok' => false, 'msg' => 'เกิดข้อผิดพลาด: ' . $e->getMessage()];
+            Logger::error('createEmployee failed', ['emp_id' => $empId, 'error' => $e->getMessage()]);
+            return ['ok' => false, 'msg' => 'เกิดข้อผิดพลาดในการสร้างพนักงาน'];
         }
     }
 
@@ -117,18 +119,13 @@ class EmployeeService
     {
         $account = $this->repo->findAccount($username);
         if (!$account) {
-            return ['ok' => false, 'msg' => 'ไม่พบบัญชีนี้ในระบบ'];
+            return ['ok' => false, 'msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'];
         }
         if (($account['status'] ?? '') === 'disabled') {
             return ['ok' => false, 'msg' => 'บัญชีนี้ถูกระงับ'];
         }
-
-        // Support both hashed and plain text (backward compat)
-        $valid = password_verify($password, $account['password'])
-              || $password === $account['password'];
-
-        if (!$valid) {
-            return ['ok' => false, 'msg' => 'รหัสผ่านไม่ถูกต้อง'];
+        if ($password !== $account['password']) {
+            return ['ok' => false, 'msg' => 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'];
         }
 
         return [

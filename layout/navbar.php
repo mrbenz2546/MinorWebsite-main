@@ -43,7 +43,7 @@ if (in_array($role, ['admin', 'super_admin'])) {
                 </li>
 
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle <?= in_array($currentPage, ['planning.php','today_closed.php']) ? 'active' : '' ?>"
+                    <a class="nav-link dropdown-toggle <?= $currentPage === 'planning.php' ? 'active' : '' ?>"
                         href="#" data-bs-toggle="dropdown">
                         <i class="fas fa-clipboard-list"></i> แผนงาน
                     </a>
@@ -51,11 +51,6 @@ if (in_array($role, ['admin', 'super_admin'])) {
                         <li>
                             <a class="dropdown-item" href="<?= $B ?>/planning.php">
                                 <i class="fas fa-clipboard-list me-2"></i>แผนงาน
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="<?= $B ?>/history/today_closed.php">
-                                <i class="fas fa-check-circle text-success me-2"></i>งานที่เพิ่งปิดวันนี้
                             </a>
                         </li>
                         <li><hr class="dropdown-divider"></li>

@@ -46,8 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $message = 'รหัสผ่านใหม่ไม่ตรงกัน';
                     $msgType = 'danger';
                 } else {
-                    $hashed = password_hash($new_password, PASSWORD_DEFAULT);
-                    $empRepo->updateAccountPassword($account['id'], $hashed);
+                    $empRepo->updateAccountPassword($account['id'], $new_password);
                     $message = 'บันทึกสำเร็จ (เปลี่ยนรหัสผ่านแล้ว)';
                 }
             }

@@ -63,11 +63,17 @@ require_once __DIR__ . '/../layout/header.php';
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label class="form-label fw-bold">รหัสผ่าน</label>
-                    <input type="password" name="password" class="form-control" required minlength="4">
+                    <div class="input-group">
+                        <input type="password" name="password" id="pw1" class="form-control" required minlength="4">
+                        <button type="button" class="btn btn-outline-secondary" onclick="togglePw('pw1',this)"><i class="fas fa-eye-slash"></i></button>
+                    </div>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label fw-bold">ยืนยันรหัสผ่าน</label>
-                    <input type="password" name="confirm_password" class="form-control" required minlength="4">
+                    <div class="input-group">
+                        <input type="password" name="confirm_password" id="pw2" class="form-control" required minlength="4">
+                        <button type="button" class="btn btn-outline-secondary" onclick="togglePw('pw2',this)"><i class="fas fa-eye-slash"></i></button>
+                    </div>
                 </div>
             </div>
             <div class="mb-3">
@@ -87,4 +93,17 @@ require_once __DIR__ . '/../layout/header.php';
 </div>
 </main>
 
+<script>
+function togglePw(id, btn) {
+    const input = document.getElementById(id);
+    const icon  = btn.querySelector('i');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    }
+}
+</script>
 <?php require_once __DIR__ . '/../layout/footer.php'; ?>

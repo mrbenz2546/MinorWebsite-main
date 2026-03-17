@@ -15,9 +15,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($result['ok']) {
         $user = $result['account'];
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['role']     = $user['role'];
-        $_SESSION['emp_id']   = $user['emp_id'];
+        $_SESSION['username']    = $user['username'];
+        $_SESSION['role']        = $user['role'];
+        $_SESSION['emp_id']      = $user['emp_id'];
+        $_SESSION['last_active'] = time();
 
         if ($user['role'] === 'employee') {
             header("Location: employee_index.php");

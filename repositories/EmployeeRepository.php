@@ -131,10 +131,17 @@ class EmployeeRepository extends BaseRepository
 
     public function delete(string $empId): bool
     {
-        return $this->execute(
-            "DELETE FROM employee_info WHERE emp_id = ?",
-            "s", [$empId]
-        ) > 0;
+        $db = \Database::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->execute("DELETE FROM account WHERE emp_id = ?", "s", [$empId]);
+            $db->execute("DELETE FROM employee_info WHERE emp_id = ?", "s", [$empId]);
+            $db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $db->rollback();
+            return false;
+        }
     }
 
     public function updateWorkStatus(string $empId, string $workStatus): bool

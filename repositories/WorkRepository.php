@@ -5,9 +5,22 @@
  * Tables: work, work_devices
  */
 require_once __DIR__ . '/../core/BaseRepository.php';
+require_once __DIR__ . '/../core/WorkStatus.php';
 
 class WorkRepository extends BaseRepository
 {
+    // Allowlist for ORDER BY clauses — prevents SQL injection
+    private const ALLOWED_ORDERS = [
+        'start_time DESC',
+        'start_time ASC',
+        "FIELD(priority,'critical','high','normal','low'), start_time",
+    ];
+
+    private function safeOrder(string $order, string $default = 'start_time DESC'): string
+    {
+        return in_array($order, self::ALLOWED_ORDERS, true) ? $order : $default;
+    }
+
     // ========== READ ==========
 
     public function findById(int $workId): ?array
@@ -23,6 +36,7 @@ class WorkRepository extends BaseRepository
 
     public function findByStatus(string $status, string $order = 'start_time DESC'): array
     {
+        $order = $this->safeOrder($order);
         return $this->fetchAll(
             "SELECT w.id AS work_id, w.start_time, w.place_name, w.job_detail,
                     w.priority, w.category, w.emp_id, w.map_id, w.status,
@@ -92,17 +106,18 @@ class WorkRepository extends BaseRepository
             "SELECT wd.work_id, wd.action, wd.device_type, wd.qty
              FROM work_devices wd
              JOIN work w ON wd.work_id = w.id
-             WHERE w.status IN ('active','planned')"
+             WHERE w.status IN (?, ?)",
+            "ss", [WorkStatus::ACTIVE, WorkStatus::PLANNED]
         );
     }
 
-    public function getByEmployeeAndStatus(string $empId, string $status, string $order = "FIELD(priority,'critical','high','normal','low'), start_time"): array
+    public function getByEmployeeAndStatus(string $empId, string $status): array
     {
         return $this->fetchAll(
             "SELECT id AS work_id, start_time, job_detail, place_name, map_id, priority, category, note
              FROM work
              WHERE emp_id = ? AND status = ?
-             ORDER BY $order",
+             ORDER BY FIELD(priority,'critical','high','normal','low'), start_time",
             "ss", [$empId, $status]
         );
     }
@@ -160,7 +175,8 @@ class WorkRepository extends BaseRepository
     public function getActiveCheckinCount(): int
     {
         $row = $this->fetchOne(
-            "SELECT COUNT(*) AS cnt FROM work WHERE status = 'active' AND checkin_photo IS NOT NULL AND checkin_photo != ''"
+            "SELECT COUNT(*) AS cnt FROM work WHERE status = ? AND checkin_photo IS NOT NULL AND checkin_photo != ''",
+            "s", [WorkStatus::ACTIVE]
         );
         return (int)($row['cnt'] ?? 0);
     }
@@ -170,8 +186,45 @@ class WorkRepository extends BaseRepository
         return $this->fetchAll(
             "SELECT w.id, w.emp_id, w.place_name, w.status, w.priority, w.category
              FROM work w
-             WHERE w.status IN ('planned','active')
-             ORDER BY FIELD(w.status,'active','planned'), FIELD(w.priority,'critical','high','normal','low')"
+             WHERE w.status IN (?, ?)
+             ORDER BY FIELD(w.status,'active','planned'), " . Priority::ORDER_SQL,
+            "ss", [WorkStatus::PLANNED, WorkStatus::ACTIVE]
+        );
+    }
+
+    /**
+     * งานล่าสุด/ปัจจุบันต่อพนักงาน (UNION: planned + active + history)
+     * ใช้สำหรับแสดงคอลัมน์ "งานล่าสุด" ในตารางพนักงาน index.php
+     */
+    public function getLatestPerEmployee(): array
+    {
+        return $this->fetchAll(
+            "SELECT emp_id, id AS work_id, place_name, start_time, ? AS wstatus FROM work WHERE status = ?
+             UNION ALL
+             SELECT emp_id, id AS work_id, place_name, start_time, ? AS wstatus FROM work WHERE status = ?
+             UNION ALL
+             SELECT emp_id, id AS work_id, place_name, end_time AS start_time, ? AS wstatus FROM history
+             ORDER BY start_time DESC",
+            "sssss",
+            [WorkStatus::PLANNED, WorkStatus::PLANNED, WorkStatus::ACTIVE, WorkStatus::ACTIVE, WorkStatus::DONE]
+        );
+    }
+
+    /**
+     * งาน planned หรือ active พร้อมข้อมูลติดต่อ (join map)
+     * ใช้สำหรับแสดงการ์ดแผนงาน/งานที่กำลังทำ ใน index.php
+     */
+    public function findByStatusWithContact(string $status): array
+    {
+        return $this->fetchAll(
+            "SELECT w.id AS work_id, ei.emp_id, ei.full_name, w.place_name, w.start_time,
+                    w.priority, w.category, m.contact_name, m.contact_phone
+             FROM work w
+             JOIN employee_info ei ON w.emp_id = ei.emp_id
+             LEFT JOIN map m ON w.map_id = m.id
+             WHERE w.status = ?
+             ORDER BY " . Priority::ORDER_SQL . ", w.start_time",
+            "s", [$status]
         );
     }
 

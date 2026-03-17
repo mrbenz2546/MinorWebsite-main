@@ -57,16 +57,31 @@ class HistoryRepository extends BaseRepository
         );
     }
 
-    public function search(string $keyword = '', int $limit = 0, int $offset = 0): array
+    public function search(string $keyword = '', string $date = ''): array
     {
+        $conditions = [];
+        $types      = '';
+        $params     = [];
+
+        if ($date !== '') {
+            $conditions[] = "DATE(end_time) = ?";
+            $types  .= 's';
+            $params[] = $date;
+        }
+
         if ($keyword !== '') {
             $like = "%$keyword%";
-            return $this->fetchAll(
-                "SELECT * FROM history WHERE place_name LIKE ? OR full_name LIKE ? ORDER BY end_time DESC",
-                "ss", [$like, $like]
-            );
+            $conditions[] = "(place_name LIKE ? OR full_name LIKE ?)";
+            $types  .= 'ss';
+            $params[] = $like;
+            $params[] = $like;
         }
-        return $this->fetchAll("SELECT * FROM history ORDER BY end_time DESC");
+
+        $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+        return $this->fetchAll(
+            "SELECT * FROM history $where ORDER BY end_time DESC",
+            $types, $params
+        );
     }
 
     public function getClosedTodayWithStamp(string $date): array
